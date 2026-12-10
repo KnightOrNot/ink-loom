@@ -15,6 +15,7 @@ An **Antigravity Skill** for extracting writing-style profiles from reference Ch
 2. **长篇连载防遗忘工作流（Mode B & C）**
    - 标准化单书工程：`00-bible.md`（设定集）、`01-characters.md`（动态角色卡）、`02-outline.md`（卷纲/章细纲）、`03-foreshadowing.md`（伏笔账本）、`04-chapter-log.md`（滚动摘要）。
    - 写前强制上下文加载协议 + 默认逐章确认（支持显式指令「连写 N 章」）。
+   - 内置**章末钩子 5 大招式库**（余韵留白/信息悖论/表里变脸/轻话藏雷/异象起势）、连续两章不重样轮换护栏与定稿前末三段复核门禁。
 3. **定量 + 定性双重去 AI 味闭环**
    - 定量：`style_lint.ps1` + `ai_cliches.json` 扫描微表情套话、空洞氛围词、书面逻辑拐杖词、重复段首、均质句长与目标节奏漂移。
    - 定性：`anti-ai-checklist.md` 六项精修准则（情绪外化、破除排比、对话潜台词、禁章末说教）。
