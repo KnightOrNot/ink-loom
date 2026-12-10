@@ -1,0 +1,12 @@
+{
+  "profile": "balanced-literary",
+  "display_name": "平衡克制 · 通用文学预设（内置示例）",
+  "recommended_targets": {
+    "sentence_length_median_range": [15, 24],
+    "paragraph_length_median_range": [22, 42],
+    "short_sentence_ratio_min": 0.22,
+    "long_sentence_ratio_max": 0.26,
+    "dialogue_char_ratio_range": [0.22, 0.45],
+    "exclamation_per_1k_max": 2.0
+  }
+}

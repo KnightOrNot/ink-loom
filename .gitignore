@@ -1,0 +1,11 @@
+# Local user data if cloned directly as a workspace
+corpus/*.txt
+corpus/*.epub
+corpus/**/*.txt
+corpus/**/*.epub
+books/*/export/*.txt
+
+# Temporary and OS files
+**/tmp/
+**/.DS_Store
+Thumbs.db

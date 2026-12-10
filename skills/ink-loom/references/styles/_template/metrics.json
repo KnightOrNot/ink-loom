@@ -1,0 +1,12 @@
+{
+  "profile": "_template",
+  "source_books": [],
+  "recommended_targets": {
+    "sentence_length_median_range": [12, 22],
+    "paragraph_length_median_range": [25, 65],
+    "short_sentence_ratio_min": 0.20,
+    "long_sentence_ratio_max": 0.25,
+    "dialogue_char_ratio_range": [0.15, 0.55],
+    "exclamation_per_1k_max": 5.0
+  }
+}

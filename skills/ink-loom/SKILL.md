@@ -1,0 +1,68 @@
+---
+name: ink-loom
+description: >-
+  Use this skill to extract writing-style profiles from reference .txt novels in
+  corpus/, initialize long-form serialized novel projects under books/, draft
+  and revise chapters in a target style while suppressing AI writing tics, run
+  quantitative style linting, maintain cross-chapter continuity/foreshadowing
+  logs, and export finished books to .txt.
+---
+
+# Ink Loom — 长篇小说风格提炼与连载创作指南
+
+本 Skill 采用**通用创作引擎与个人风格档案解耦**、**核心文风层与可选题材模块解耦**的双重架构，覆盖「语料分析 → 开书立项 → 分章连载写作 → 量化体检与定性润色 → 记忆同步 → 整本导出」全流程。
+
+> **运行时说明**：所有辅助脚本均为零外部依赖的纯 Windows PowerShell 5.1+ 脚本，统一通过以下命令调用：
+> `powershell -NoProfile -ExecutionPolicy Bypass -File "<script_path>" ...`
+
+---
+
+## 路径约定与风格档案动态发现
+
+- **`<skill_dir>`**：指代本 `SKILL.md` 所在的安装目录（无论本 Skill 安装在工作区 `.agents/skills/ink-loom/`、全局 `~/.gemini/config/skills/ink-loom/`，还是作为插件内置技能存在于 `plugins/<plugin>/skills/ink-loom/`，所有内部脚本与文档均相对于 `<skill_dir>` 解析）。
+- **风格档案发现优先级**（避免把个人偏好写死在 Skill 内部）：
+  1. **优先读取当前工作区 `profiles/<profile-name>/`**：扫描其中自包含的风格目录（含 `style-guide.md`、`metrics.json`、可选 `genre-module.md` 与 `examples/`）。
+  2. **若工作区尚无 `profiles/`**：回退使用内置通用示例预设 [balanced-literary](./references/presets/balanced-literary/style-guide.md)（完全去作者化，可直接开书），或引导用户将参考 `.txt` 放入 `corpus/` 后执行模式 A 生成专属风格档案。
+
+---
+
+## 不可妥协的铁律
+
+1. **原创性红线**：从参考文本只学习叙事技法、句段节奏、对话张力与描写颗粒度；**严禁**复刻参考作品的剧情桥段、专有名词、角色姓名或原句复读。
+2. **默认逐章确认，按需批量连写**：默认每写完并体检润色好 1 章即停下交付用户审阅；仅当用户明确要求「连写 N 章」时启用批量推进（批量推进时仍须逐章完成写前读档、体检润色与写后记忆同步，绝不跳步）。
+3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.ps1` 量化体检 → 对照 `anti-ai-checklist.md` 定性重写（直到 `PASS` 或无 `HIGH` 项）→ 更新 `04-chapter-log.md` / `01-characters.md` / `03-foreshadowing.md`。
+
+---
+
+## 四大工作模式（按需加载对应文档）
+
+### 模式 A：语料分析与风格提炼（Extract / Update Style）
+当用户提供参考 `.txt` 小说或要求更新风格档案时执行：
+- 阅读流程手册：[风格提炼SOP](./references/style-extraction.md)
+- 运行统计与分层抽样脚本：[analyze_corpus.ps1](./scripts/analyze_corpus.ps1)
+- 参考空模板目录：[风格档案模板](./references/styles/_template/style-guide.md)
+- 产出落盘至**工作区 `profiles/<profile-name>/`**（含 `style-guide.md`、可选 `genre-module.md`、`metrics.json` 及 `examples/*.md`），**不要**把个人提炼数据写入 `<skill_dir>` 内部。
+
+### 模式 B：开新书 / 初始化长篇工程（Initialize Book）
+当用户要开一部新小说时执行：
+- 阅读全流程手册的 Phase 1–2：[长篇创作SOP](./references/longform-workflow.md)
+- 复制并填充工程模板到 `books/<book-name>/`：
+  - [00-bible.md](./resources/book-templates/00-bible.md)
+  - [01-characters.md](./resources/book-templates/01-characters.md)
+  - [02-outline.md](./resources/book-templates/02-outline.md)
+  - [03-foreshadowing.md](./resources/book-templates/03-foreshadowing.md)
+  - [04-chapter-log.md](./resources/book-templates/04-chapter-log.md)
+- 优先从工作区 `profiles/` 中列出可选风格档案（若无则提供内置 `balanced-literary`），明确绑定 `style-guide.md` 与是否启用 `genre-module.md`，经用户确认设定与开篇细纲后再动笔。
+
+### 模式 C：连载写作与风格闭环（Draft, Lint & Sync）
+日常推进章节（单章或「连写 N 章」）时执行：
+1. 严格按照 [长篇创作SOP](./references/longform-workflow.md) 的 **Phase 3（写前上下文加载协议）** 读取设定、角色、伏笔、近 2–3 章摘要、上一章正文尾部、目标风格 `style-guide.md` 与 1–2 个对应场景范例（优先取 `profiles/<profile>/examples/`，若使用内置预设则取 `<skill_dir>/references/presets/balanced-literary/examples/`）。
+2. 按章细纲撰写正文至 `books/<book-name>/chapters/chNNN.md`。
+3. 运行量化体检脚本：[style_lint.ps1](./scripts/style_lint.ps1)（传入 `-ProfileDir "<resolved_profile_dir>"` 或 `-MetricsPath`，配合默认词典 [ai_cliches.json](./resources/ai_cliches.json)）。
+4. 对照 [去AI味自检清单](./references/anti-ai-checklist.md) 进行定性润色并复检，直至体检过关。
+5. 执行 **Phase 5（写后记忆同步）**，更新摘要、角色状态与伏笔账本。
+
+### 模式 D：导出整本 `.txt`（Export Book）
+当用户需要将已写章节合并导出供外部阅读器阅读时执行：
+- 运行导出脚本：[export_book.ps1](./scripts/export_book.ps1)
+- 默认输出到 `books/<book-name>/export/<book-name>.txt`（支持 `-Encoding utf8 | utf8bom | gb18030`）。
