@@ -41,7 +41,7 @@ description: >-
 当用户提供参考 `.txt` 小说或要求更新风格档案时执行：
 - 阅读流程手册：[风格提炼SOP](./references/style-extraction.md)
 - 运行统计与分层抽样脚本：[analyze_corpus.ps1](./scripts/analyze_corpus.ps1)
-- 参考空模板目录：[风格档案模板](./references/styles/_template/style-guide.md)
+- 参考空模板目录：[风格档案模板](./references/styles/_template/style-guide.md) 与 [场景范例规范](./examples/README.md)
 - 产出落盘至**工作区 `profiles/<profile-name>/`**（含 `style-guide.md`、可选 `genre-module.md`、`metrics.json` 及 `examples/*.md`），**不要**把个人提炼数据写入 `<skill_dir>` 内部。
 
 ### 模式 B：开新书 / 初始化长篇工程（Initialize Book）
@@ -66,4 +66,9 @@ description: >-
 ### 模式 D：导出整本 `.txt`（Export Book）
 当用户需要将已写章节合并导出供外部阅读器阅读时执行：
 - 运行导出脚本：[export_book.ps1](./scripts/export_book.ps1)
-- 默认输出到 `books/<book-name>/export/<book-name>.txt`（支持 `-Encoding utf8 | utf8bom | gb18030`）。
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" `
+    -BookDir "books/<book-name>" `
+    -Encoding utf8
+  ```
+- 默认输出到 `books/<book-name>/export/<book-name>.txt`（支持 `-OutputPath` 自定义路径，以及 `-Encoding utf8 | utf8bom | gb18030`）。

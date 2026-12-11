@@ -17,16 +17,64 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+function Resolve-FullPath {
+    param([string]$Path)
+    return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+}
+
+function Test-IsChapterHeading {
+    param([string]$Line)
+    $trimmed = $Line.Trim()
+    if ([string]::IsNullOrEmpty($trimmed) -or $trimmed.Length -gt 45) { return $false }
+    if ($trimmed -match '^#+\s+') { return $true }
+    if ($trimmed -match '[\u3002\uff0c\uff1b]') { return $false }
+    $pat = '^(?:={2,}\s*|\u2606\u3001\s*)?(?:\u7b2c[0-9\uff10-\uff19\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07\u4e24\u58f9\u8d30\u53c1\u8086\u4f0d\u9646\u67d2\u634c\u7396\u62fe]+(?:\u7ae0(?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]|[^\u3002\uff0c\uff1b]{1,20}$)|[\u8282\u5377\u56de\u96c6\u5e55](?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]))|Chapter\s+\d+(?:\b|$)|(?:\u6954\u5b50|\u5e8f\u7ae0|\u5e8f\u5e55|\u7ec8\u7ae0|\u5c3e\u58f0|\u756a\u5916)(?:$|[\s\u3000:\uff1a\u3001\-\u2014]))'
+    return ($trimmed -match $pat)
+}
+
+function Strip-InlineMarkdown {
+    param([string]$Line)
+    $s = [regex]::Replace($Line, '^>\s?', '')
+    $s = [regex]::Replace($s, '~~(.+?)~~', '$1')
+    $s = [regex]::Replace($s, '\*\*(.+?)\*\*', '$1')
+    $s = [regex]::Replace($s, '\*(.+?)\*', '$1')
+    $s = [regex]::Replace($s, '__(.+?)__', '$1')
+    $s = [regex]::Replace($s, '(?<!\w)_(.+?)_(?!\w)', '$1')
+    return $s.Trim()
+}
+
+$ChapterPath = Resolve-FullPath -Path $ChapterPath
+if (-not (Test-Path -LiteralPath $ChapterPath)) {
+    Write-Error "ChapterPath not found: $ChapterPath"
+    exit 1
+}
+
+if (-not [string]::IsNullOrEmpty($ProfileDir)) {
+    $ProfileDir = Resolve-FullPath -Path $ProfileDir
+    if (-not (Test-Path -LiteralPath $ProfileDir -PathType Container)) {
+        Write-Error "ProfileDir not found: $ProfileDir"
+        exit 1
+    }
+}
+
 if ([string]::IsNullOrEmpty($MetricsPath) -and -not [string]::IsNullOrEmpty($ProfileDir)) {
     $MetricsPath = Join-Path $ProfileDir "metrics.json"
+}
+
+if (-not [string]::IsNullOrEmpty($MetricsPath)) {
+    $MetricsPath = Resolve-FullPath -Path $MetricsPath
+    if (-not (Test-Path -LiteralPath $MetricsPath -PathType Leaf)) {
+        Write-Error "MetricsPath not found: $MetricsPath"
+        exit 1
+    }
 }
 
 if ([string]::IsNullOrEmpty($ClichesPath)) {
     $ClichesPath = Join-Path $PSScriptRoot "..\resources\ai_cliches.json"
 }
-
-if (-not (Test-Path -LiteralPath $ChapterPath)) {
-    Write-Error "ChapterPath not found: $ChapterPath"
+$ClichesPath = Resolve-FullPath -Path $ClichesPath
+if (-not (Test-Path -LiteralPath $ClichesPath -PathType Leaf)) {
+    Write-Error "ClichesPath not found: $ClichesPath"
     exit 1
 }
 
@@ -40,7 +88,7 @@ function Read-Utf8Text {
 }
 
 function Get-Percentile {
-    param([double[]]$SortedValues, [double]$P)
+    param([AllowEmptyCollection()][double[]]$SortedValues, [double]$P)
     if ($null -eq $SortedValues -or $SortedValues.Count -eq 0) { return 0.0 }
     if ($SortedValues.Count -eq 1) { return [math]::Round($SortedValues[0], 2) }
     $idx = ($SortedValues.Count - 1) * $P
@@ -54,29 +102,30 @@ $rawText = Read-Utf8Text -FilePath $ChapterPath
 $normText = $rawText -replace "`r`n", "`n" -replace "`r", "`n"
 $allLines = $normText -split "`n"
 
-# Track line numbers while stripping YAML frontmatter and markdown headings
-$inFrontmatter = $false
-$proseLines = New-Object System.Collections.Generic.List[hashtable]
-for ($i = 0; $i -lt $allLines.Count; $i++) {
-    $lineNum = $i + 1
-    $trimmed = $allLines[$i].Trim()
-    if ($i -eq 0 -and $trimmed -eq "---") {
-        $inFrontmatter = $true
-        continue
+# Strip closed YAML frontmatter only when a closing --- exists
+$startIdx = 0
+if ($allLines.Count -gt 1 -and $allLines[0].Trim() -eq "---") {
+    for ($k = 1; $k -lt $allLines.Count; $k++) {
+        if ($allLines[$k].Trim() -eq "---") {
+            $startIdx = $k + 1
+            break
+        }
     }
-    if ($inFrontmatter) {
-        if ($trimmed -eq "---") { $inFrontmatter = $false }
-        continue
-    }
-    if ([string]::IsNullOrEmpty($trimmed)) { continue }
-    if ($trimmed -match '^#+\s+') { continue }
-    if ($trimmed -match '^(?:\u7b2c[0-9\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07\u4e24]+[\u7ae0\u8282\u5377\u56de\u96c6\u5e55]|Chapter\s+\d+)\b') {
-        continue
-    }
-    $proseLines.Add(@{ LineNum = $lineNum; Text = $trimmed })
 }
 
-$DialoguePattern = '[\u201c\u300c\u300e][^\u201d\u300d\u300f\r\n]*[\u201d\u300d\u300f]'
+$proseLines = New-Object System.Collections.Generic.List[hashtable]
+for ($i = $startIdx; $i -lt $allLines.Count; $i++) {
+    $lineNum = $i + 1
+    $trimmed = $allLines[$i].Trim()
+    if ([string]::IsNullOrEmpty($trimmed)) { continue }
+    if ($trimmed -match '^([-*_]\s*){3,}$') { continue }
+    if (Test-IsChapterHeading -Line $trimmed) { continue }
+    $cleaned = Strip-InlineMarkdown -Line $trimmed
+    if ([string]::IsNullOrEmpty($cleaned)) { continue }
+    $proseLines.Add(@{ LineNum = $lineNum; Text = $cleaned })
+}
+
+$DialoguePattern = '\u201c[^\u201d\r\n]*\u201d|\u300c[^\u300d\r\n]*\u300d|\u300e[^\u300f\r\n]*\u300f'
 $SentenceSplitPattern = '[\u3002\uff01\uff1f!?]+[\u201d\u300d\u300f\u2019\)\uff09]*'
 
 $paraLengths = New-Object System.Collections.Generic.List[double]
@@ -121,38 +170,57 @@ $longRatio = [math]::Round($longSents / $sentCount, 4)
 $dlgRatio = [math]::Round($dialogueChars / [math]::Max(1, $totalChars), 4)
 $exclPer1k = [math]::Round($exclCount / [math]::Max(0.001, $totalChars / 1000.0), 2)
 
-# Check AI cliches
+# Check AI cliches (deduplicating overlapping spans per line and category)
 $clicheHits = New-Object System.Collections.Generic.List[hashtable]
 $highIssues = 0
 $medIssues = 0
 
-if (Test-Path -LiteralPath $ClichesPath) {
-    $clicheObj = (Read-Utf8Text -FilePath $ClichesPath) | ConvertFrom-Json
-    foreach ($cat in $clicheObj.categories) {
-        $matchesList = New-Object System.Collections.Generic.List[hashtable]
-        foreach ($item in $proseLines) {
-            foreach ($pat in $cat.patterns) {
-                $ms = [regex]::Matches($item.Text, $pat)
-                foreach ($m in $ms) {
-                    $matchesList.Add(@{
-                        line = $item.LineNum
-                        match = $m.Value
-                    })
-                }
+$clicheObj = (Read-Utf8Text -FilePath $ClichesPath) | ConvertFrom-Json
+foreach ($cat in $clicheObj.categories) {
+    $matchesList = New-Object System.Collections.Generic.List[hashtable]
+    foreach ($item in $proseLines) {
+        $lineMatches = New-Object System.Collections.Generic.List[hashtable]
+        foreach ($pat in $cat.patterns) {
+            $ms = [regex]::Matches($item.Text, $pat)
+            foreach ($m in $ms) {
+                $lineMatches.Add(@{
+                    index = $m.Index
+                    end = $m.Index + $m.Length
+                    length = $m.Length
+                    value = $m.Value
+                })
             }
         }
-        if ($matchesList.Count -gt [int]$cat.max_allowed) {
-            if ($cat.severity -eq "HIGH") { $highIssues++ } else { $medIssues++ }
-            $clicheHits.Add(@{
-                category = $cat.category
-                label = $cat.label
-                severity = $cat.severity
-                count = $matchesList.Count
-                max_allowed = [int]$cat.max_allowed
-                hint = $cat.hint
-                occurrences = $matchesList
-            })
+        $accepted = New-Object System.Collections.Generic.List[hashtable]
+        $ordered = @($lineMatches | Sort-Object @{ Expression = { $_.index }; Ascending = $true }, @{ Expression = { $_.length }; Descending = $true })
+        foreach ($cand in $ordered) {
+            $overlaps = $false
+            foreach ($acc in $accepted) {
+                if ($cand.index -lt $acc.end -and $cand.end -gt $acc.index) {
+                    $overlaps = $true
+                    break
+                }
+            }
+            if (-not $overlaps) {
+                $accepted.Add($cand)
+                $matchesList.Add(@{
+                    line = $item.LineNum
+                    match = $cand.value
+                })
+            }
         }
+    }
+    if ($matchesList.Count -gt [int]$cat.max_allowed) {
+        if ($cat.severity -eq "HIGH") { $highIssues++ } else { $medIssues++ }
+        $clicheHits.Add(@{
+            category = $cat.category
+            label = $cat.label
+            severity = $cat.severity
+            count = $matchesList.Count
+            max_allowed = [int]$cat.max_allowed
+            hint = $cat.hint
+            occurrences = $matchesList
+        })
     }
 }
 
@@ -175,49 +243,67 @@ foreach ($item in $proseLines) {
     }
 }
 
-# Check consecutive uniform sentence lengths (5+ consecutive sentences within +/-3 chars)
-$uniformStreak = 1
-for ($i = 1; $i -lt $sentenceLengths.Count; $i++) {
-    if ([math]::Abs($sentenceLengths[$i] - $sentenceLengths[$i - 1]) -le 3) {
-        $uniformStreak++
-        if ($uniformStreak -eq 5) {
-            $medIssues++
-            $structureWarnings.Add("Rhythm warning: 5+ consecutive sentences with near-identical length (around $([int]$sentenceLengths[$i]) chars)")
-        }
+# Check consecutive uniform sentence lengths (5+ consecutive sentences within a 6-char span)
+$i = 0
+while ($i -le ($sentenceLengths.Count - 5)) {
+    $winMin = $sentenceLengths[$i]
+    $winMax = $sentenceLengths[$i]
+    for ($j = 1; $j -lt 5; $j++) {
+        $val = $sentenceLengths[$i + $j]
+        if ($val -lt $winMin) { $winMin = $val }
+        if ($val -gt $winMax) { $winMax = $val }
+    }
+    if (($winMax - $winMin) -le 6) {
+        $medIssues++
+        $structureWarnings.Add("Rhythm warning: 5+ consecutive sentences with near-identical length (range $([int]$winMin)-$([int]$winMax) chars)")
+        $i += 5
     } else {
-        $uniformStreak = 1
+        $i++
     }
 }
 
 # Metric target checks
 $metricWarnings = New-Object System.Collections.Generic.List[string]
-if (-not [string]::IsNullOrEmpty($MetricsPath) -and (Test-Path -LiteralPath $MetricsPath)) {
+if (-not [string]::IsNullOrEmpty($MetricsPath)) {
     $mObj = (Read-Utf8Text -FilePath $MetricsPath) | ConvertFrom-Json
-    if ($null -ne $mObj.recommended_targets) {
-        $t = $mObj.recommended_targets
-        if ($sentMedian -lt $t.sentence_length_median_range[0] -or $sentMedian -gt $t.sentence_length_median_range[1]) {
-            $medIssues++
-            $metricWarnings.Add("Sentence median $sentMedian outside target [$($t.sentence_length_median_range[0]), $($t.sentence_length_median_range[1])]")
+    $targetsProp = $mObj.PSObject.Properties['recommended_targets']
+    if ($null -ne $targetsProp -and $null -ne $targetsProp.Value) {
+        $t = $targetsProp.Value
+        if ($null -ne $t.PSObject.Properties['sentence_length_median_range'] -and $t.sentence_length_median_range.Count -ge 2) {
+            if ($sentMedian -lt $t.sentence_length_median_range[0] -or $sentMedian -gt $t.sentence_length_median_range[1]) {
+                $medIssues++
+                $metricWarnings.Add("Sentence median $sentMedian outside target [$($t.sentence_length_median_range[0]), $($t.sentence_length_median_range[1])]")
+            }
         }
-        if ($paraMedian -lt $t.paragraph_length_median_range[0] -or $paraMedian -gt $t.paragraph_length_median_range[1]) {
-            $medIssues++
-            $metricWarnings.Add("Paragraph median $paraMedian outside target [$($t.paragraph_length_median_range[0]), $($t.paragraph_length_median_range[1])]")
+        if ($null -ne $t.PSObject.Properties['paragraph_length_median_range'] -and $t.paragraph_length_median_range.Count -ge 2) {
+            if ($paraMedian -lt $t.paragraph_length_median_range[0] -or $paraMedian -gt $t.paragraph_length_median_range[1]) {
+                $medIssues++
+                $metricWarnings.Add("Paragraph median $paraMedian outside target [$($t.paragraph_length_median_range[0]), $($t.paragraph_length_median_range[1])]")
+            }
         }
-        if ($shortRatio -lt $t.short_sentence_ratio_min) {
-            $medIssues++
-            $metricWarnings.Add("Short sentence ratio $([math]::Round($shortRatio*100,1))% below min $([math]::Round($t.short_sentence_ratio_min*100,1))%")
+        if ($null -ne $t.PSObject.Properties['short_sentence_ratio_min']) {
+            if ($shortRatio -lt $t.short_sentence_ratio_min) {
+                $medIssues++
+                $metricWarnings.Add("Short sentence ratio $([math]::Round($shortRatio*100,1))% below min $([math]::Round($t.short_sentence_ratio_min*100,1))%")
+            }
         }
-        if ($longRatio -gt $t.long_sentence_ratio_max) {
-            $medIssues++
-            $metricWarnings.Add("Long sentence ratio $([math]::Round($longRatio*100,1))% above max $([math]::Round($t.long_sentence_ratio_max*100,1))%")
+        if ($null -ne $t.PSObject.Properties['long_sentence_ratio_max']) {
+            if ($longRatio -gt $t.long_sentence_ratio_max) {
+                $medIssues++
+                $metricWarnings.Add("Long sentence ratio $([math]::Round($longRatio*100,1))% above max $([math]::Round($t.long_sentence_ratio_max*100,1))%")
+            }
         }
-        if ($dlgRatio -lt $t.dialogue_char_ratio_range[0] -or $dlgRatio -gt $t.dialogue_char_ratio_range[1]) {
-            $medIssues++
-            $metricWarnings.Add("Dialogue ratio $([math]::Round($dlgRatio*100,1))% outside target [$([math]::Round($t.dialogue_char_ratio_range[0]*100,1))%, $([math]::Round($t.dialogue_char_ratio_range[1]*100,1))%]")
+        if ($null -ne $t.PSObject.Properties['dialogue_char_ratio_range'] -and $t.dialogue_char_ratio_range.Count -ge 2) {
+            if ($dlgRatio -lt $t.dialogue_char_ratio_range[0] -or $dlgRatio -gt $t.dialogue_char_ratio_range[1]) {
+                $medIssues++
+                $metricWarnings.Add("Dialogue ratio $([math]::Round($dlgRatio*100,1))% outside target [$([math]::Round($t.dialogue_char_ratio_range[0]*100,1))%, $([math]::Round($t.dialogue_char_ratio_range[1]*100,1))%]")
+            }
         }
-        if ($exclPer1k -gt $t.exclamation_per_1k_max) {
-            $medIssues++
-            $metricWarnings.Add("Exclamation density $exclPer1k/1k above max $($t.exclamation_per_1k_max)/1k")
+        if ($null -ne $t.PSObject.Properties['exclamation_per_1k_max']) {
+            if ($exclPer1k -gt $t.exclamation_per_1k_max) {
+                $medIssues++
+                $metricWarnings.Add("Exclamation density $exclPer1k/1k above max $($t.exclamation_per_1k_max)/1k")
+            }
         }
     }
 }

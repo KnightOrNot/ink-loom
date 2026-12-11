@@ -12,7 +12,7 @@
    - 写前强制加载上下文协议 + 默认逐章确认（支持显式指令「连写 N 章」）。
 3. **双重去 AI 味闭环**
    - 定量：`style_lint.ps1` + `ai_cliches.json` 检查微表情套话、空洞氛围词、逻辑拐杖词、重复段首、均质句长与目标节奏漂移。
-   - 定性：`anti-ai-checklist.md` 六项人工/模型精修准则。
+   - 定性：`anti-ai-checklist.md` 八项人工/模型精修准则（含末三段门禁、空间站位/视线防穿墙与口语否定词序复核）。
 4. **整本导出（Mode D）**
    - `export_book.ps1` 按自然章节号合并章节、剥离 YAML frontmatter 与 Markdown 格式符，导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
 
@@ -30,7 +30,7 @@ YourNovelWorkspace/
 
 ## 运行环境要求
 
-- **Windows PowerShell 5.1+**（Windows 10/11 原生自带，零 Python/Node 依赖；所有 `.ps1` 脚本采用纯 ASCII 源码，通过 `powershell -NoProfile -ExecutionPolicy Bypass -File ...` 调用）。
+- **Windows PowerShell 5.1+ / PowerShell 7+**（Windows 10/11 原生自带，零 Python/Node 依赖；所有 `.ps1` 脚本采用纯 ASCII 源码，通过 `powershell -NoProfile -ExecutionPolicy Bypass -File ...` 调用）。
 
 ## 快速开始（直接对 Agent 说）
 

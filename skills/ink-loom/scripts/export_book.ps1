@@ -16,6 +16,19 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+function Resolve-FullPath {
+    param([string]$Path)
+    return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+}
+
+function Get-Gb18030Encoding {
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        [System.Text.Encoding]::RegisterProvider([System.Text.CodePagesEncodingProvider]::Instance)
+    }
+    return [System.Text.Encoding]::GetEncoding(54936)
+}
+
+$BookDir = Resolve-FullPath -Path $BookDir
 if (-not (Test-Path -LiteralPath $BookDir)) {
     Write-Error "BookDir not found: $BookDir"
     exit 1
@@ -35,6 +48,7 @@ if ([string]::IsNullOrEmpty($OutputPath)) {
     }
     $OutputPath = Join-Path $exportDir ($bookName + ".txt")
 } else {
+    $OutputPath = Resolve-FullPath -Path $OutputPath
     $outParent = [System.IO.Path]::GetDirectoryName($OutputPath)
     if (-not [string]::IsNullOrEmpty($outParent) -and -not (Test-Path -LiteralPath $outParent)) {
         New-Item -ItemType Directory -Path $outParent -Force | Out-Null
@@ -67,26 +81,34 @@ foreach ($cf in $chapterFiles) {
     $norm = $raw -replace "`r`n", "`n" -replace "`r", "`n"
     $lines = $norm -split "`n"
 
-    $inFrontmatter = $false
+    $startIdx = 0
+    if ($lines.Count -gt 1 -and $lines[0].Trim() -eq "---") {
+        for ($k = 1; $k -lt $lines.Count; $k++) {
+            if ($lines[$k].Trim() -eq "---") {
+                $startIdx = $k + 1
+                break
+            }
+        }
+    }
+
     $chapterLines = New-Object System.Collections.Generic.List[string]
-    for ($i = 0; $i -lt $lines.Count; $i++) {
+    for ($i = $startIdx; $i -lt $lines.Count; $i++) {
         $line = $lines[$i]
         $trimmed = $line.Trim()
-        if ($i -eq 0 -and $trimmed -eq "---") {
-            $inFrontmatter = $true
-            continue
-        }
-        if ($inFrontmatter) {
-            if ($trimmed -eq "---") { $inFrontmatter = $false }
+        if ($trimmed -match '^([-*_]\s*){3,}$') {
+            $chapterLines.Add("***")
             continue
         }
         if ($trimmed -match '^#+\s+(.+)$') {
             $line = $Matches[1].Trim()
         }
-        # Strip inline markdown emphasis (**bold**, *italic*, __bold__, _italic_)
+        # Strip blockquote marker and inline markdown formatting (**bold**, *italic*, __bold__, _italic_, ~~strike~~)
+        $line = [regex]::Replace($line, '^>\s?', '')
+        $line = [regex]::Replace($line, '~~(.+?)~~', '$1')
         $line = [regex]::Replace($line, '\*\*(.+?)\*\*', '$1')
         $line = [regex]::Replace($line, '\*(.+?)\*', '$1')
         $line = [regex]::Replace($line, '__(.+?)__', '$1')
+        $line = [regex]::Replace($line, '(?<!\w)_(.+?)_(?!\w)', '$1')
         $chapterLines.Add($line.TrimEnd())
     }
 
@@ -101,7 +123,7 @@ foreach ($cf in $chapterFiles) {
 $outEnc = switch ($Encoding) {
     "utf8"    { New-Object System.Text.UTF8Encoding($false) }
     "utf8bom" { New-Object System.Text.UTF8Encoding($true) }
-    "gb18030" { [System.Text.Encoding]::GetEncoding(54936) }
+    "gb18030" { Get-Gb18030Encoding }
 }
 
 [System.IO.File]::WriteAllText($OutputPath, $sb.ToString().TrimEnd() + "`r`n", $outEnc)

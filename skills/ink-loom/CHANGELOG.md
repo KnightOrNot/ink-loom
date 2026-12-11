@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.3 (2026-12-11) — 脚本鲁棒性修复、正则精调与中英文文档分离
+- **路径与编码兼容**：为 `analyze_corpus.ps1`、`style_lint.ps1`、`export_book.ps1` 增加 `Resolve-FullPath`（修复 `Set-Location`/`Push-Location` 后 `.NET` 相对路径读写错位），并为 PowerShell 7+ 补充 GB18030 代码页注册；`analyze_corpus.ps1` 现支持递归扫描 `corpus/` 子目录，并防止极短文本产生区间倒挂。
+- **防误报与防吞文修复**：重写章节标题判定 `Test-IsChapterHeading`，避免把「第一回，他……」「第一节课……」等正常正文当成章节标题丢弃，同时跳过场景分隔线；修复未闭合 YAML frontmatter 吞掉整章正文的问题；`style_lint.ps1` 现对无效 `-ProfileDir`/`-MetricsPath`/`-ClichesPath` 显式报错退出，避免静默 `PASS`。
+- **计量与体检精准化**：对话正则改用配对引号分支以支持嵌套引号；均质句长改为 5 句滑动窗口判定（不再误伤阶梯递增节奏）；`ai_cliches.json` 与 `style_lint.ps1` 修复「既然……又不愿更衣」误报、同一行同类别嵌套正则重复计数，以及「她/自己……再也回不去了」漏检；`export_book.ps1` 保护 `***` / `* * *` 场景分隔线不被当作斜体剥离，并补全 `_italic_`、`~~strike~~` 与引用前缀清理。
+- **文档与仓库同步**：拆分仓库根目录 `README.md`（纯英文）与 `README.zh-CN.md`（纯简体中文）并添加互链；同步更新 `skills/ink-loom/README.md`、`SKILL.md`、`style-extraction.md`、`styles/_template/style-guide.md`、`longform-workflow.md` 与 `04-chapter-log.md`。
+
 ## v0.2.2 (2026-12-11) — 空间站位/视线边界与口语否定词序门禁
 - **场次空间动线锚点**：更新 `longform-workflow.md`（Phase 2）与 `02-outline.md`，要求在涉及室内外切换、门窗阻隔或对峙的场景标明 `[空间动线：起点 → 越界动作 → 终点]`。
 - **防瞬移与防穿墙特写**：在 `anti-ai-checklist.md` 新增第 7 条，约束封闭室内限知视角不得穿墙细写室外不可见细节，并强制核对内外方位词与物件绑定。

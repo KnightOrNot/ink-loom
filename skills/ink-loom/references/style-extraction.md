@@ -44,7 +44,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/analyze
 ## 第四步：解耦落盘（核心风格层 vs 可选题材层）
 
 在工作区 **`profiles/<profile-name>/`** 下创建自包含风格目录：
-1. `metrics.json`：保留核定后的量化目标区间（合并后或单书目标）。
+1. `metrics.json`：按 `<skill_dir>/references/styles/_template/metrics.json` 精简保留 `profile`、`source_books` 与核定后的 `recommended_targets` 量化目标区间（或直接复制 `corpus_metrics.json`，`style_lint.ps1` 仅读取其中的 `recommended_targets` 字段）。
 2. `style-guide.md`（**核心风格层**，参考 `<skill_dir>/references/styles/_template/style-guide.md`）：只写**跨题材可复用**的叙事技法、语言律动、禁忌与句式偏好，剔除特定世界观/金手指/职业背景。
 3. `genre-module.md`（**可选题材层**，参考 `<skill_dir>/references/styles/_template/genre-module.md`）：单独收纳参考文本中体现出的题材惯例、爽点循环、冲突模板与世界观展开节奏。未来写其他题材时可关闭或替换本文件。
 

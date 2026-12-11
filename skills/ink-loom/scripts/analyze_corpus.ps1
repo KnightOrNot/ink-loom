@@ -14,6 +14,18 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+function Resolve-FullPath {
+    param([string]$Path)
+    return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+}
+
+function Get-Gb18030Encoding {
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        [System.Text.Encoding]::RegisterProvider([System.Text.CodePagesEncodingProvider]::Instance)
+    }
+    return [System.Text.Encoding]::GetEncoding(54936)
+}
+
 function Read-TextAutoEncoding {
     param([string]$FilePath)
     $bytes = [System.IO.File]::ReadAllBytes($FilePath)
@@ -45,7 +57,7 @@ function Read-TextAutoEncoding {
         return @{ Text = $text; Encoding = "utf8" }
     }
     catch {
-        $gb18030 = [System.Text.Encoding]::GetEncoding(54936)
+        $gb18030 = Get-Gb18030Encoding
         $text = $gb18030.GetString($bytes)
         return @{ Text = $text; Encoding = "gb18030" }
     }
@@ -53,12 +65,13 @@ function Read-TextAutoEncoding {
 
 function Write-Utf8NoBom {
     param([string]$FilePath, [string]$Content)
-    $dir = [System.IO.Path]::GetDirectoryName($FilePath)
+    $fullPath = Resolve-FullPath -Path $FilePath
+    $dir = [System.IO.Path]::GetDirectoryName($fullPath)
     if (-not [string]::IsNullOrEmpty($dir) -and -not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
     $enc = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($FilePath, $Content, $enc)
+    [System.IO.File]::WriteAllText($fullPath, $Content, $enc)
 }
 
 function Get-Percentile {
@@ -95,8 +108,17 @@ function Get-DistributionStats {
     }
 }
 
-$ChapterPattern = '^(?:\s*)(?:#+\s*|={2,}\s*|\u2606\u3001\s*)?(?:\u7b2c[0-9\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07\u4e24]+[\u7ae0\u8282\u5377\u56de\u96c6\u5e55]|Chapter\s+\d+|(?:\u6954\u5b50|\u5e8f\u7ae0|\u7ec8\u7ae0|\u5c3e\u58f0|\u756a\u5916)(?:\s|$)).*$'
-$DialoguePattern = '[\u201c\u300c\u300e][^\u201d\u300d\u300f\r\n]*[\u201d\u300d\u300f]'
+function Test-IsChapterHeading {
+    param([string]$Line)
+    $trimmed = $Line.Trim()
+    if ([string]::IsNullOrEmpty($trimmed) -or $trimmed.Length -gt 45) { return $false }
+    if ($trimmed -match '^#+\s+') { return $true }
+    if ($trimmed -match '[\u3002\uff0c\uff1b]') { return $false }
+    $pat = '^(?:={2,}\s*|\u2606\u3001\s*)?(?:\u7b2c[0-9\uff10-\uff19\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07\u4e24\u58f9\u8d30\u53c1\u8086\u4f0d\u9646\u67d2\u634c\u7396\u62fe]+(?:\u7ae0(?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]|[^\u3002\uff0c\uff1b]{1,20}$)|[\u8282\u5377\u56de\u96c6\u5e55](?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]))|Chapter\s+\d+(?:\b|$)|(?:\u6954\u5b50|\u5e8f\u7ae0|\u5e8f\u5e55|\u7ec8\u7ae0|\u5c3e\u58f0|\u756a\u5916)(?:$|[\s\u3000:\uff1a\u3001\-\u2014]))'
+    return ($trimmed -match $pat)
+}
+
+$DialoguePattern = '\u201c[^\u201d\r\n]*\u201d|\u300c[^\u300d\r\n]*\u300d|\u300e[^\u300f\r\n]*\u300f'
 $SentenceSplitPattern = '[\u3002\uff01\uff1f!?]+[\u201d\u300d\u300f\u2019\)\uff09]*'
 
 function Analyze-NovelText {
@@ -122,7 +144,8 @@ function Analyze-NovelText {
     foreach ($rawLine in $lines) {
         $line = $rawLine.Trim()
         if ([string]::IsNullOrEmpty($line)) { continue }
-        if ($line -match $ChapterPattern) {
+        if ($line -match '^([-*_]\s*){3,}$') { continue }
+        if (Test-IsChapterHeading -Line $line) {
             $chapters++
             continue
         }
@@ -277,16 +300,27 @@ function Write-SamplePack {
 }
 
 # Collect target .txt files
+$InputPath = Resolve-FullPath -Path $InputPath
+if (-not [string]::IsNullOrEmpty($OutputJson)) {
+    $OutputJson = Resolve-FullPath -Path $OutputJson
+}
+if (-not [string]::IsNullOrEmpty($SamplesDir)) {
+    $SamplesDir = Resolve-FullPath -Path $SamplesDir
+}
+
 if (-not (Test-Path -LiteralPath $InputPath)) {
     Write-Error "InputPath not found: $InputPath"
     exit 1
 }
 
 $files = @()
-if ((Get-Item -LiteralPath $InputPath).PSIsContainer) {
-    $files = @(Get-ChildItem -LiteralPath $InputPath -Filter "*.txt" -File | Sort-Object Name)
+$inputItem = Get-Item -LiteralPath $InputPath
+if ($inputItem.PSIsContainer) {
+    $inputRoot = $inputItem.FullName.TrimEnd('\', '/')
+    $files = @(Get-ChildItem -LiteralPath $InputPath -Filter "*.txt" -File -Recurse | Sort-Object FullName)
 } else {
-    $files = @(Get-Item -LiteralPath $InputPath)
+    $inputRoot = $inputItem.DirectoryName
+    $files = @($inputItem)
 }
 
 if ($files.Count -eq 0) {
@@ -297,7 +331,9 @@ if ($files.Count -eq 0) {
 $bookResults = New-Object System.Collections.Generic.List[hashtable]
 foreach ($f in $files) {
     $readRes = Read-TextAutoEncoding -FilePath $f.FullName
-    $bookName = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
+    $relDir = $f.DirectoryName.Substring($inputRoot.Length).TrimStart('\', '/')
+    $baseName = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
+    $bookName = if ([string]::IsNullOrEmpty($relDir)) { $baseName } else { ($relDir -replace '[\\/]', '_') + '_' + $baseName }
     $res = Analyze-NovelText -Text $readRes.Text -BookName $bookName -EncodingName $readRes.Encoding
     if (-not [string]::IsNullOrEmpty($SamplesDir)) {
         Write-SamplePack -Analysis $res -OutDir $SamplesDir -MaxChars $SampleChars
@@ -307,37 +343,48 @@ foreach ($f in $files) {
 }
 
 # Aggregate recommended targets across corpus
-$sentMedians = @($bookResults | ForEach-Object { [double]$_.sentence_length.median })
-$paraMedians = @($bookResults | ForEach-Object { [double]$_.paragraph_length.median })
-$shortRatios = @($bookResults | ForEach-Object { [double]$_.short_sentence_ratio })
-$longRatios = @($bookResults | ForEach-Object { [double]$_.long_sentence_ratio })
-$dlgRatios = @($bookResults | ForEach-Object { [double]$_.dialogue_char_ratio })
-$exclRates = @($bookResults | ForEach-Object { [double]$_.punctuation_per_1k.exclamation })
+$validBooks = @($bookResults | Where-Object { $_.sentence_count -gt 0 })
+if ($validBooks.Count -eq 0) {
+    $recommended = @{
+        sentence_length_median_range = @(12, 22)
+        paragraph_length_median_range = @(25, 65)
+        short_sentence_ratio_min = 0.20
+        long_sentence_ratio_max = 0.25
+        dialogue_char_ratio_range = @(0.15, 0.55)
+        exclamation_per_1k_max = 5.0
+    }
+} else {
+    $sentMedians = @($validBooks | ForEach-Object { [double]$_.sentence_length.median })
+    $paraMedians = @($validBooks | ForEach-Object { [double]$_.paragraph_length.median })
+    $shortRatios = @($validBooks | ForEach-Object { [double]$_.short_sentence_ratio })
+    $longRatios = @($validBooks | ForEach-Object { [double]$_.long_sentence_ratio })
+    $dlgRatios = @($validBooks | ForEach-Object { [double]$_.dialogue_char_ratio })
+    $exclRates = @($validBooks | ForEach-Object { [double]$_.punctuation_per_1k.exclamation })
 
-$avgSentMed = ($sentMedians | Measure-Object -Average).Average
-$avgParaMed = ($paraMedians | Measure-Object -Average).Average
-$avgShort = ($shortRatios | Measure-Object -Average).Average
-$avgLong = ($longRatios | Measure-Object -Average).Average
-$minDlg = ($dlgRatios | Measure-Object -Minimum).Minimum
-$maxDlg = ($dlgRatios | Measure-Object -Maximum).Maximum
-$maxExcl = ($exclRates | Measure-Object -Maximum).Maximum
+    $avgSentMed = ($sentMedians | Measure-Object -Average).Average
+    $avgParaMed = ($paraMedians | Measure-Object -Average).Average
+    $avgShort = ($shortRatios | Measure-Object -Average).Average
+    $avgLong = ($longRatios | Measure-Object -Average).Average
+    $minDlg = ($dlgRatios | Measure-Object -Minimum).Minimum
+    $maxDlg = ($dlgRatios | Measure-Object -Maximum).Maximum
+    $maxExcl = ($exclRates | Measure-Object -Maximum).Maximum
 
-$recommended = @{
-    sentence_length_median_range = @(
-        [math]::Max(6, [math]::Round($avgSentMed * 0.75, 1)),
-        [math]::Round($avgSentMed * 1.25, 1)
-    )
-    paragraph_length_median_range = @(
-        [math]::Max(12, [math]::Round($avgParaMed * 0.70, 1)),
-        [math]::Round($avgParaMed * 1.35, 1)
-    )
-    short_sentence_ratio_min = [math]::Max(0.10, [math]::Round($avgShort * 0.70, 3))
-    long_sentence_ratio_max = [math]::Min(0.45, [math]::Round($avgLong * 1.40 + 0.05, 3))
-    dialogue_char_ratio_range = @(
-        [math]::Max(0.05, [math]::Round($minDlg * 0.70, 3)),
-        [math]::Min(0.80, [math]::Round($maxDlg * 1.30 + 0.05, 3))
-    )
-    exclamation_per_1k_max = [math]::Max(3.0, [math]::Round($maxExcl * 1.35 + 1.0, 1))
+    $sentMin = [math]::Max(6, [math]::Round($avgSentMed * 0.75, 1))
+    $sentMax = [math]::Max([math]::Round($sentMin + 4, 1), [math]::Round($avgSentMed * 1.25, 1))
+    $paraMin = [math]::Max(12, [math]::Round($avgParaMed * 0.70, 1))
+    $paraMax = [math]::Max([math]::Round($paraMin + 8, 1), [math]::Round($avgParaMed * 1.35, 1))
+
+    $recommended = @{
+        sentence_length_median_range = @($sentMin, $sentMax)
+        paragraph_length_median_range = @($paraMin, $paraMax)
+        short_sentence_ratio_min = [math]::Round([math]::Max(0.03, $avgShort * 0.70), 3)
+        long_sentence_ratio_max = [math]::Min(0.80, [math]::Round($avgLong * 1.40 + 0.05, 3))
+        dialogue_char_ratio_range = @(
+            [math]::Round([math]::Max(0.0, $minDlg * 0.70), 3),
+            [math]::Min(0.90, [math]::Round($maxDlg * 1.30 + 0.05, 3))
+        )
+        exclamation_per_1k_max = [math]::Max(3.0, [math]::Round($maxExcl * 1.35 + 1.0, 1))
+    }
 }
 
 $outputObj = @{
