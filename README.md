@@ -18,7 +18,7 @@ An **Antigravity Skill** for extracting writing-style profiles from reference Ch
    - 内置**章末钩子 5 大招式库**（余韵留白/信息悖论/表里变脸/轻话藏雷/异象起势）、连续两章不重样轮换护栏与定稿前末三段复核门禁。
 3. **定量 + 定性双重去 AI 味闭环**
    - 定量：`style_lint.ps1` + `ai_cliches.json` 扫描微表情套话、空洞氛围词、书面逻辑拐杖词、重复段首、均质句长与目标节奏漂移。
-   - 定性：`anti-ai-checklist.md` 六项精修准则（情绪外化、破除排比、对话潜台词、禁章末说教）。
+   - 定性：`anti-ai-checklist.md` 8 项精修准则（情绪外化、破除排比、对话潜台词、禁章末说教、末三段门禁、空间站位/视线防穿墙与口语否定词序复核）。
 4. **整本导出（Mode D）**
    - `export_book.ps1` 按自然章节号合并分章 `.md`，自动剥离 YAML frontmatter 与 Markdown 格式符，导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
 
