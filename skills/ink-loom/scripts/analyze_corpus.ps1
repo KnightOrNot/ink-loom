@@ -114,11 +114,11 @@ function Test-IsChapterHeading {
     if ([string]::IsNullOrEmpty($trimmed) -or $trimmed.Length -gt 45) { return $false }
     if ($trimmed -match '^#+\s+') { return $true }
     if ($trimmed -match '[\u3002\uff0c\uff1b]') { return $false }
-    $pat = '^(?:={2,}\s*|\u2606\u3001\s*)?(?:\u7b2c[0-9\uff10-\uff19\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07\u4e24\u58f9\u8d30\u53c1\u8086\u4f0d\u9646\u67d2\u634c\u7396\u62fe]+(?:\u7ae0(?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]|[^\u3002\uff0c\uff1b]{1,20}$)|[\u8282\u5377\u56de\u96c6\u5e55](?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]))|Chapter\s+\d+(?:\b|$)|(?:\u6954\u5b50|\u5e8f\u7ae0|\u5e8f\u5e55|\u7ec8\u7ae0|\u5c3e\u58f0|\u756a\u5916)(?:$|[\s\u3000:\uff1a\u3001\-\u2014]))'
+    $pat = '^(?:={2,}\s*|\u2606\u3001\s*)?(?:\u7b2c[0-9\uff10-\uff19\u96f6\u3007\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07\u4e24\u58f9\u8d30\u53c1\u8086\u4f0d\u9646\u67d2\u634c\u7396\u62fe]+(?:\u7ae0(?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]|[^\u3002\uff0c\uff1b]{1,20}$)|[\u8282\u5377\u56de\u96c6\u5e55](?:$|[\s\u3000:\uff1a\u3001\-\u2014\.\u00b7\|]))|Chapter\s+\d+(?:\b|$)|(?:\u6954\u5b50|\u5e8f\u7ae0|\u5e8f\u5e55|\u7ec8\u7ae0|\u5c3e\u58f0|\u756a\u5916)(?:$|[\s\u3000:\uff1a\u3001\-\u2014]))'
     return ($trimmed -match $pat)
 }
 
-$DialoguePattern = '\u201c[^\u201d\r\n]*\u201d|\u300c[^\u300d\r\n]*\u300d|\u300e[^\u300f\r\n]*\u300f'
+$DialoguePattern = '\u201c[^\u201d\r\n]*\u201d|\u300c[^\u300d\r\n]*\u300d|\u300e[^\u300f\r\n]*\u300f|"[^"\r\n]+"'
 $SentenceSplitPattern = '[\u3002\uff01\uff1f!?]+[\u201d\u300d\u300f\u2019\)\uff09]*'
 
 function Analyze-NovelText {
@@ -174,7 +174,7 @@ function Analyze-NovelText {
 
         $parts = [regex]::Split($line, $SentenceSplitPattern)
         foreach ($p in $parts) {
-            $sClean = [regex]::Replace($p, '[\s\u201c\u201d\u300c\u300d\u300e\u300f\u3002\uff0c,\uff1b;\uff1a:\u3001\uff08\uff09()]+', '')
+            $sClean = [regex]::Replace($p, '[\s"\u201c\u201d\u300c\u300d\u300e\u300f\u3002\uff0c,\uff1b;\uff1a:\u3001\uff08\uff09()]+', '')
             if ($sClean.Length -gt 0) {
                 $sentenceLengths.Add([double]$sClean.Length)
             }
@@ -324,8 +324,8 @@ if ($inputItem.PSIsContainer) {
 }
 
 if ($files.Count -eq 0) {
-    Write-Output "No .txt files found under: $InputPath"
-    exit 0
+    Write-Error "No .txt files found under: $InputPath"
+    exit 1
 }
 
 $bookResults = New-Object System.Collections.Generic.List[hashtable]

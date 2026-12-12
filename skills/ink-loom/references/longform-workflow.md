@@ -17,7 +17,7 @@
    - 并创建 `chapters/` 与 `export/` 目录。
 2. 明确写入 `00-bible.md`：
    - 绑定的**核心风格档案**：`<profile_dir>/style-guide.md` 与 `<profile_dir>/metrics.json`
-   - 是否启用**可选题材模块**：`<profile_dir>/genre-module.md`（跨题材写作时标为 `无` 或加载自定义题材规则）
+   - 是否启用**可选题材模块**：`<profile_dir>/genre-module.md`，或跨档案混搭其他风格目录下的题材模块（如 `profiles/<genre-profile>/genre-module.md`）；纯通用写作或跨题材重写时标为 `无`
 3. 与用户对齐世界观硬规则、核心冲突、主要角色卡及全书主线，确认后进入 Phase 2。
 
 ---
@@ -49,7 +49,7 @@
 ## Phase 3：写前上下文加载协议（Pre-Draft Context Protocol）
 
 **严禁凭记忆裸写章节。** 每写第 N 章正文前，必须读取以下上下文：
-1. **风格层**：`<profile_dir>/style-guide.md`（若启用题材模块，一并读取 `<profile_dir>/genre-module.md`）。
+1. **风格层**：按 `00-bible.md` 绑定的实际路径分别读取核心风格 `style-guide.md`，以及（若启用）对应的 `genre-module.md`（支持核心文风与题材模块来自不同 `profiles/<name>/` 目录）。
 2. **设定层**：`00-bible.md` 中与本章相关的世界观规则/禁忌；`02-outline.md` 中的第 N 章细纲。
 3. **角色与伏笔层**：`01-characters.md` 中所有在本章出场或被提及的角色卡（重点核对说话口癖、当前物理位置与关系状态）；`03-foreshadowing.md` 中状态为「未回收/推进中」的条目。
 4. **连续性层**：`04-chapter-log.md` 的最近 2–3 章摘要（含最近 2 章使用的**章末钩子类型**，避免连用同款收尾）；以及上一章 `chapters/ch(N-1).md` 的**末尾 40–80 行**（或关键转场段落），保证语流、时间线和动作衔接无缝。

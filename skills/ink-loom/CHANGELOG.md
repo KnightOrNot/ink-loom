@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.4 (2026-12-12) — 边界 Bug 修复、体检误报收敛与文档同步
+- **脚本边界修复**：修复 `export_book.ps1` 传入末尾带斜杠目录时导出文件名为空（`.txt`）的问题；修复 `style_lint.ps1` 与 `export_book.ps1` 中中文 `_斜体_` 清理正则因 `.NET \w` 含汉字而失效的问题，并强化多级引用行 `> > ` 清理；在 `analyze_corpus.ps1` 与 `style_lint.ps1` 章节标题正则中补充中文数字 `〇`（`\u3007`），并支持 ASCII 直引号对话统计；统一 `analyze_corpus.ps1` 在无 `.txt` 文件时返回非零退出码 `1`。
+- **体检精准度与健壮性**：`style_lint.ps1` 均质句长检查改为记录精确行号（`Lines L...-L...`）并跳过全部为短促句（最大句长 `<15` 字）的快节奏对话/动作连击；补齐空章节 `HIGH` 拦截，以及缺失 `recommended_targets` 报错与 `null` 字段安全判断。
+- **`ai_cliches.json` 规则精调**：移除 `"在(无尽的|漫长的)?黑夜中"` 可选修饰导致的「在黑夜中」高危误报；避开古风「三更/五更/打更/更夫/更漏/更深」误报；补齐「空气仿佛在这一刻凝固」与「散发着一种令人窒息的压迫感」漏检。
+- **文档同步**：更新 `longform-workflow.md` 以显式支持核心风格档案与题材模块跨 `profiles/` 混搭绑定；同步 `balanced-literary/style-guide.md` 补充 5 类章末钩子招式及轮换要求。
+
 ## v0.2.3 (2026-12-11) — 脚本鲁棒性修复、正则精调与中英文文档分离
 - **路径与编码兼容**：为 `analyze_corpus.ps1`、`style_lint.ps1`、`export_book.ps1` 增加 `Resolve-FullPath`（修复 `Set-Location`/`Push-Location` 后 `.NET` 相对路径读写错位），并为 PowerShell 7+ 补充 GB18030 代码页注册；`analyze_corpus.ps1` 现支持递归扫描 `corpus/` 子目录，并防止极短文本产生区间倒挂。
 - **防误报与防吞文修复**：重写章节标题判定 `Test-IsChapterHeading`，避免把「第一回，他……」「第一节课……」等正常正文当成章节标题丢弃，同时跳过场景分隔线；修复未闭合 YAML frontmatter 吞掉整章正文的问题；`style_lint.ps1` 现对无效 `-ProfileDir`/`-MetricsPath`/`-ClichesPath` 显式报错退出，避免静默 `PASS`。

@@ -40,7 +40,7 @@ if (-not (Test-Path -LiteralPath $chaptersDir)) {
     exit 1
 }
 
-$bookName = [System.IO.Path]::GetFileName((Resolve-Path -LiteralPath $BookDir).Path)
+$bookName = [System.IO.Path]::GetFileName((Resolve-Path -LiteralPath $BookDir).Path.TrimEnd('\', '/'))
 if ([string]::IsNullOrEmpty($OutputPath)) {
     $exportDir = Join-Path $BookDir "export"
     if (-not (Test-Path -LiteralPath $exportDir)) {
@@ -103,12 +103,12 @@ foreach ($cf in $chapterFiles) {
             $line = $Matches[1].Trim()
         }
         # Strip blockquote marker and inline markdown formatting (**bold**, *italic*, __bold__, _italic_, ~~strike~~)
-        $line = [regex]::Replace($line, '^>\s?', '')
+        $line = [regex]::Replace($line, '^\s*(?:>\s*)+', '')
         $line = [regex]::Replace($line, '~~(.+?)~~', '$1')
         $line = [regex]::Replace($line, '\*\*(.+?)\*\*', '$1')
         $line = [regex]::Replace($line, '\*(.+?)\*', '$1')
         $line = [regex]::Replace($line, '__(.+?)__', '$1')
-        $line = [regex]::Replace($line, '(?<!\w)_(.+?)_(?!\w)', '$1')
+        $line = [regex]::Replace($line, '(?<![A-Za-z0-9_])_(.+?)_(?![A-Za-z0-9_])', '$1')
         $chapterLines.Add($line.TrimEnd())
     }
 
