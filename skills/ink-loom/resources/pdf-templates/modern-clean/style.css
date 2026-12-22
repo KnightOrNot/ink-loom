@@ -1,0 +1,249 @@
+@page {
+  size: A4;
+  margin: 24mm 26mm 24mm 26mm;
+  @top-left {
+    content: "{{BOOK_TITLE}}";
+    font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+    font-size: 8.5pt;
+    color: #8c96a4;
+  }
+  @bottom-right {
+    content: counter(page);
+    font-family: "Times New Roman", "Microsoft YaHei", sans-serif;
+    font-size: 9pt;
+    color: #6b7685;
+  }
+}
+
+@page cover {
+  @top-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+@page toc {
+  @top-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+@page volume {
+  @top-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+@page :first {
+  @top-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: 11pt;
+  line-height: 1.5;
+  color: #22262b;
+  text-align: justify;
+  word-break: break-word;
+}
+
+/* Minimal Cover */
+.cover-page {
+  page: cover;
+  page-break-after: always;
+  break-after: page;
+  min-height: 235mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16mm 4mm;
+}
+
+.cover-inner {
+  padding: 10mm 0 10mm 9mm;
+  border-left: 4pt solid #2c3e50;
+}
+
+.cover-title {
+  margin: 0 0 7mm 0;
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 32pt;
+  font-weight: 700;
+  color: #1a2530;
+  letter-spacing: 0.04em;
+}
+
+.cover-author {
+  margin: 0;
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 13pt;
+  color: #2c3e50;
+}
+
+/* Hyperlinked TOC */
+.toc-page {
+  page: toc;
+  page-break-after: always;
+  break-after: page;
+}
+
+.toc-heading {
+  margin: 0 0 8mm 0;
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 16pt;
+  font-weight: 700;
+  color: #1a2530;
+  padding-left: 4mm;
+  border-left: 3pt solid #2c3e50;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-volume {
+  margin: 6mm 0 2mm 0;
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #2c3e50;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.toc-volume a {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+}
+
+.toc-item {
+  margin: 2mm 0;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  border-bottom: 0.5pt solid #eaedf1;
+  padding-bottom: 1.5mm;
+}
+
+.toc-item a {
+  color: #2a313a;
+  text-decoration: none;
+  display: block;
+}
+
+/* Standalone Volume Divider Page */
+.volume-page {
+  page: volume;
+  page-break-before: always;
+  break-before: page;
+  page-break-after: always;
+  break-after: page;
+  min-height: 235mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16mm 4mm;
+}
+
+.volume-inner {
+  padding: 6mm 0 6mm 8mm;
+  border-left: 3.5pt solid #2c3e50;
+}
+
+.volume-title {
+  margin: 0;
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 22pt;
+  font-weight: 700;
+  color: #1a2530;
+  letter-spacing: 0.05em;
+}
+
+/* Chapters */
+.chapter {
+  margin-bottom: 12mm;
+}
+
+body.page-break-chapters .chapter {
+  page-break-before: always;
+  break-before: page;
+}
+
+body.page-break-chapters .chapter.first-chapter,
+body.page-break-chapters .chapter.after-volume {
+  page-break-before: auto;
+  break-before: auto;
+}
+
+.chapter-title {
+  margin: 0 0 9mm 0;
+  padding: 1.5mm 0 1.5mm 4mm;
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1a2530;
+  border-left: 3pt solid #2c3e50;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.chapter-body {
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  line-height: 1.5;
+}
+
+.chapter-body p {
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  text-indent: 2em;
+  line-height: 1.5;
+  margin-top: 0;
+  margin-bottom: 6pt;
+  orphans: 2;
+  widows: 2;
+}
+
+.chapter-body .section-heading {
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimHei", sans-serif;
+  font-size: 12pt;
+  font-weight: 700;
+  margin: 8pt 0 6pt 0;
+  text-indent: 0;
+  color: #2c3e50;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.chapter-body blockquote {
+  margin: 0 0 6pt 1.5em;
+  padding: 2mm 3mm;
+  background: #f6f8fa;
+  border-left: 2pt solid #9aa5b4;
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  line-height: 1.5;
+  color: #45505e;
+  font-size: 10.2pt;
+}
+
+.chapter-body blockquote p {
+  text-indent: 0;
+  margin-top: 0;
+  margin-bottom: 6pt;
+  line-height: 1.5;
+}
+
+.chapter-body blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.scene-break {
+  width: 28%;
+  height: 0;
+  margin: 6mm auto;
+  border-top: 0.75pt solid #cbd2d9;
+}

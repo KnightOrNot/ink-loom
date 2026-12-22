@@ -1,0 +1,12 @@
+{
+  "name": "modern-clean",
+  "display_name": "现代极简（A4 审稿版）",
+  "description": "A4 大开本审稿与电脑/平板阅读版：极简封面、左对齐现代章题与卷扉页、可跳转目录、宽页边距便于批注；正文统一宋体 + Times New Roman，1.5 倍行距、段首缩进 2 字符、段后 6 磅。",
+  "page_size": "A4 (210mm × 297mm)",
+  "recommended_for": "都市、悬疑、科幻、编辑审稿与批注打印",
+  "toc_title": "目录",
+  "show_cover": true,
+  "show_toc": true,
+  "show_volume_headers": true,
+  "page_break_per_chapter": true
+}

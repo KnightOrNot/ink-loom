@@ -2,7 +2,7 @@
 
 English | [简体中文](./README.zh-CN.md)
 
-An **Antigravity Skill** for extracting writing-style profiles from reference Chinese `.txt` novels, planning and drafting long-form serialized fiction with cross-chapter memory tracking, suppressing AI writing tics via quantitative + qualitative checks, and exporting finished manuscripts to `.txt`.
+An **Antigravity Skill** for extracting writing-style profiles from reference Chinese `.txt` novels, planning and drafting long-form serialized fiction with cross-chapter memory tracking, suppressing AI writing tics via quantitative + qualitative checks, and exporting finished manuscripts to `.txt` (default) or styled `.pdf` with selectable templates.
 
 ---
 
@@ -13,14 +13,15 @@ An **Antigravity Skill** for extracting writing-style profiles from reference Ch
    - Computes sentence/paragraph length distributions, short/long sentence ratios, dialogue character ratios, and punctuation density, then generates stratified sample packs for deep reading.
    - **Two-Layer Decoupled Architecture**: Separates core prose craft (`style-guide.md`: POV, sentence/paragraph rhythm, subtext, sensory focus) from optional genre conventions (`genre-module.md`) under workspace `profiles/<name>/` for cross-genre reuse.
 2. **Long-Form Serialization & Anti-Forgetting Workflow (Mode B & C)**
-   - Standardized per-book workspace: `00-bible.md` (world bible), `01-characters.md` (dynamic character sheets), `02-outline.md` (volume & chapter beats), `03-foreshadowing.md` (foreshadowing ledger), and `04-chapter-log.md` (rolling chapter summaries).
-   - Mandatory pre-draft context loading protocol + chapter-by-chapter confirmation by default (with explicit support for batch drafting `"连写 N 章"`).
+   - Standardized per-book workspace: `00-bible.md` (world bible), `01-characters.md` (dynamic character sheets), `02-outline.md` (volume & chapter beats), `03-foreshadowing.md` (foreshadowing ledger), `04-chapter-log.md` (rolling chapter summaries), `05-timeline-state.md` (spatio-temporal, distance, prop & information-firewall SSOT), and volume-organized chapters under `chapters/volNN/chNNN.md`.
+   - Mandatory pre-draft context loading protocol + chapter-by-chapter confirmation by default (with explicit support for batch drafting `"连写 N 章"`) + periodic 3–5 chapter sweeps and end-of-volume audits (Phase 6).
    - Built-in **5 Chapter-Ending Hook Patterns** (`[余韵留白]` / `[信息悖论]` / `[表里变脸]` / `[轻话藏雷]` / `[异象起势]`), non-repetition rotation guardrails across consecutive chapters, and a pre-finalization check on the last 1–3 paragraphs.
-3. **Quantitative + Qualitative Anti-AI Loop**
-   - **Quantitative**: `style_lint.ps1` + `ai_cliches.json` flags overused micro-expressions, empty atmosphere clichés, logical crutch connectors, repetitive paragraph openers, uniform sentence-length streaks, and metric drift against target ranges.
-   - **Qualitative**: `anti-ai-checklist.md` 8-point editorial gate (externalizing emotion, breaking symmetrical parallelism, subtext dialogue, anti-info-dump, ending/last-3-paragraphs gate, spatial blocking & line-of-sight boundaries, and spoken Chinese negation word-order review).
-4. **Full-Book Export (Mode D)**
-   - `export_book.ps1` merges chapter `.md` files in natural numeric order, strips YAML frontmatter and inline Markdown formatting while preserving scene breaks, and exports clean `.txt` in UTF-8, UTF-8 BOM, or GB18030.
+3. **Quantitative + Qualitative Anti-AI, Fluency & Editorial Audit Loop**
+   - **Quantitative**: `style_lint.ps1` + `ai_cliches.json` flags overused micro-expressions, empty atmosphere clichés, logical crutch connectors, stiff translationese, repetitive paragraph openers, uniform sentence-length streaks, dense nested `的` modifier stacks, and metric drift against target ranges.
+   - **Qualitative & Independent Audit**: `anti-ai-checklist.md` 10-point editorial gate (anti-AI craft, spatial topology/distance/cast tracking, timeline/travel/state & information-firewall continuity, Chinese read-aloud fluency, and anti-metric-gaming) + `editorial-audit.md` (structured Chapter Audit Brief, independent read-only audit subagent protocol, and cross-chapter/volume sweeps).
+4. **Multi-Format Full-Book Export (Mode D)**
+   - **Default `.txt`**: Without `-Format`, `export_book.ps1` recursively scans `chapters/volNN/chNNN.md` in natural volume and chapter order (backward-compatible with flat `chapters/chNNN.md`), strips YAML frontmatter and inline Markdown formatting while preserving scene breaks, and exports clean `.txt` in UTF-8, UTF-8 BOM, or GB18030.
+   - **Template-Based `.pdf`**: With `-Format pdf`, renders print-ready Chinese PDFs via native Windows Edge/Chrome headless (`--print-to-pdf`, zero Python/LaTeX dependencies) featuring a minimal title+author cover (persisted locally in gitignored `ink-loom.local.json`), clickable hyperlinked TOC, standalone volume divider pages, and unified Songti + Times New Roman prose (`1.5` line-height, `2em` indent, `6pt` paragraph spacing). Includes 4 built-in templates with visual previews (`classic-book` default, `gufeng-scroll`, `modern-clean`, `mobile-reader`) plus custom workspace templates under `templates/pdf/<name>/`.
 
 ---
 
@@ -41,12 +42,14 @@ ink-loom/
         │   ├── style-extraction.md
         │   ├── longform-workflow.md
         │   ├── anti-ai-checklist.md
+        │   ├── editorial-audit.md
         │   ├── styles/_template/             # Blank style profile templates
         │   └── presets/balanced-literary/    # Built-in de-authored general preset (ready to use)
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
-        │   └── book-templates/
+        │   ├── book-templates/
+        │   └── pdf-templates/                # Built-in PDF layout templates (4 presets)
         └── scripts/
             ├── analyze_corpus.ps1
             ├── style_lint.ps1
@@ -94,7 +97,7 @@ Once installed, prompt your Antigravity Agent directly (in Chinese or English):
 - `"分析 corpus/ 下的参考小说，帮我提炼风格档案放到 profiles/"`
 - `"用 ink-loom 开一本新书《书名》，绑定 profiles/<档案名>（或内置 balanced-literary）"`
 - `"确认第 1 章细纲，起草正文并跑完风格体检"`
-- `"用 export_book.ps1 把 books/<书名> 导出为 .txt"`
+- `"用 export_book.ps1 把 books/<书名> 导出"` (defaults to `.txt`) / `"用 gufeng-scroll 模板把 books/<书名> 导出为 PDF"`
 
 ---
 

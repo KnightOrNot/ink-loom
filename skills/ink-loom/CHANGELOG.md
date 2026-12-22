@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.4.0 (2026-12-22) — 时空硬账本、顺口度与全维度时空门禁、独立审校闭环与跨章回扫
+- **新增时空与状态硬账本模板**：新增 `resources/book-templates/05-timeline-state.md` 作为全书唯一真相源（SSOT），包含时间线与倒计时总表、地理距离与通行耗时基准表、关键道具/信物/交通工具流转表、角色物理状态与信息差防火墙四张硬表。
+- **升级 10 项自检清单**：`references/anti-ai-checklist.md` 从 8 项扩展为 10 项，补齐在场人物进出、距离尺度、时间线/耗时、伤势易容/道具消耗连续性、角色信息防火墙、汉语自然朗读顺口度（长定语拆解、主语/代词锚定、语域统一）与「顺口度优先于机械凑指标」铁律。
+- **新增独立审校门禁与跨章回扫手册**：新增 `references/editorial-audit.md`，规定每章定稿前须显式产出《审校核对简报》（时间/空间与人物表/道具与信息边界/朗读顺口度 2–5 处挑刺改写），批量连写与关键高潮章优先委派独立只读审校子代理（附可复用 Prompt 模板），并建立每 3–5 章小周期回扫与分卷完结总复核（Phase 6）。
+- **增强定量体检脚本与词典**：`resources/ai_cliches.json` 新增 `stiff_translationese`（翻译腔与生硬书面语）分类；`scripts/style_lint.ps1` 新增单分句多层「的」（`>=3`）定语堆叠检测（保持纯 ASCII）与非 JSON 输出末尾的审校门禁提示。
+- **全流程文档与模板同步**：更新 `SKILL.md`、`references/longform-workflow.md`、`resources/book-templates/02-outline.md`、`README.md`、`README.zh-CN.md` 与 `skills/ink-loom/README.md`。
+
+## v0.3.1 (2026-12-15) — 分卷章节目录结构（`chapters/volNN/`）
+- **分卷目录规范落地**：确立 `books/<book-name>/chapters/volNN/chNNN.md` 的分卷正文目录约定（`vol01`、`vol02`… 按卷归档，章号保持全书顺延），同步更新 `SKILL.md`、`references/longform-workflow.md`、单书模板 `02-outline.md` / `04-chapter-log.md`（新增「卷」列）以及中英文 `README`。
+- **递归导出与向后兼容**：升级 `scripts/export_book.ps1`，支持递归扫描 `chapters/` 下全部章节、自动忽略 `README.md`、按卷目录与章号自然序排序，并在章节缺少 `volume:` frontmatter 时根据父目录（如 `vol10` → `第10卷`）自动补全卷名；同时完全向后兼容早期扁平 `chapters/chNNN.md` 工程。
+
+## v0.3.0 (2026-12-12) — 多格式导出（默认 TXT + 可选模板 PDF）
+- **多格式导出开关**：`export_book.ps1` 新增 `-Format txt | pdf` 参数，**默认保持 `txt`**（未限定格式时行为 100% 向后兼容）。
+- **内置 4 套 PDF 排版模板与视觉样例**：在 `resources/pdf-templates/` 下新增 `classic-book`（默认，A5）、`gufeng-scroll`（A5 宣纸朱砂风）、`modern-clean`（A4 现代极简审稿版）、`mobile-reader`（便携屏读/墨水屏版），并在 `previews/` 下提供 4 张排版样例预览图；`SKILL.md` 规定导出 PDF 时向用户展示样例图供挑选。
+- **统一成书版式与本地作者配置**：所有 PDF 模板统一采用极简封面（仅书名 + 作者名）、可跳转超链接目录、分卷独立成页，以及统一的正文排版（中文宋体 + 英文 Times New Roman、首行缩进 2 字符、1.5 倍行距、段前 0、段后 6 磅）；作者名写入工作区本地 `ink-loom.local.json`（不上传远程），缺失时仅初次询问一次并自动保存复用。
+- **零外部依赖渲染与模板扩展**：通过 Windows 原生 Microsoft Edge / Google Chrome 无头打印渲染 PDF；支持 `-ListTemplates`、`-PdfTemplate`、`-Author`、`-AuthorConfigPath`、`-NoCover`、`-NoToc`、`-KeepHtml`、`-BrowserPath` 参数及工作区 `templates/pdf/<name>/` 自定义模板自动发现。
+- **文档与忽略规则同步**：更新 `SKILL.md`、`README.md`、`README.zh-CN.md`、`skills/ink-loom/README.md` 与 `.gitignore`（补充 `books/*/export/*.pdf` 与 `ink-loom.local.json`）。
+
 ## v0.2.4 (2026-12-12) — 边界 Bug 修复、体检误报收敛与文档同步
 - **脚本边界修复**：修复 `export_book.ps1` 传入末尾带斜杠目录时导出文件名为空（`.txt`）的问题；修复 `style_lint.ps1` 与 `export_book.ps1` 中中文 `_斜体_` 清理正则因 `.NET \w` 含汉字而失效的问题，并强化多级引用行 `> > ` 清理；在 `analyze_corpus.ps1` 与 `style_lint.ps1` 章节标题正则中补充中文数字 `〇`（`\u3007`），并支持 ASCII 直引号对话统计；统一 `analyze_corpus.ps1` 在无 `.txt` 文件时返回非零退出码 `1`。
 - **体检精准度与健壮性**：`style_lint.ps1` 均质句长检查改为记录精确行号（`Lines L...-L...`）并跳过全部为短促句（最大句长 `<15` 字）的快节奏对话/动作连击；补齐空章节 `HIGH` 拦截，以及缺失 `recommended_targets` 报错与 `null` 字段安全判断。

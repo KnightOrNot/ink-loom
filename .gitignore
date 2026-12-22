@@ -1,9 +1,11 @@
 # Local user data if cloned directly as a workspace
+ink-loom.local.json
 corpus/*.txt
 corpus/*.epub
 corpus/**/*.txt
 corpus/**/*.epub
 books/*/export/*.txt
+books/*/export/*.pdf
 
 # Temporary and OS files
 **/tmp/

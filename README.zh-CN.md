@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-面向长篇连载与风格化中文小说创作的 **Antigravity Skill**：从你喜欢的 `.txt` 参考小说中提取量化节奏指纹与叙事技法档案，解耦题材实现跨题材迁移，并提供长篇防遗忘工程、去 AI 味自动体检与整本 `.txt` 导出能力。
+面向长篇连载与风格化中文小说创作的 **Antigravity Skill**：从你喜欢的 `.txt` 参考小说中提取量化节奏指纹与叙事技法档案，解耦题材实现跨题材迁移，并提供长篇防遗忘工程、去 AI 味自动体检与多格式整本导出能力（默认 `.txt`，可选模板 `.pdf`）。
 
 ---
 
@@ -13,14 +13,15 @@
    - 统计句长/段长分布、短句与长句占比、对话占比及标点密度，并生成分层抽样精读包。
    - **双层解耦设计**：将「叙事视角、句段呼吸感、潜台词技法」（`style-guide.md`）与「题材惯例」（`genre-module.md`）拆分落盘到工作区 `profiles/<name>/`，实现跨题材复用。
 2. **长篇连载防遗忘工作流（Mode B & C）**
-   - 标准化单书工程：`00-bible.md`（设定集）、`01-characters.md`（动态角色卡）、`02-outline.md`（卷纲/章细纲）、`03-foreshadowing.md`（伏笔账本）、`04-chapter-log.md`（滚动摘要）。
-   - 写前强制上下文加载协议 + 默认逐章确认（支持显式指令「连写 N 章」）。
+   - 标准化单书工程：`00-bible.md`（设定集）、`01-characters.md`（动态角色卡）、`02-outline.md`（卷纲/章细纲）、`03-foreshadowing.md`（伏笔账本）、`04-chapter-log.md`（滚动摘要）、`05-timeline-state.md`（时空、距离、道具与信息差防火墙 SSOT），正文按卷组织在 `chapters/volNN/chNNN.md`。
+   - 写前强制上下文加载协议 + 默认逐章确认（支持显式指令「连写 N 章」）+ 每 3–5 章跨章回扫与分卷总复核（Phase 6）。
    - 内置**章末钩子 5 大招式库**（余韵留白 / 信息悖论 / 表里变脸 / 轻话藏雷 / 异象起势）、连续两章不重样轮换护栏与定稿前末三段复核门禁。
-3. **定量 + 定性双重去 AI 味闭环**
-   - **定量**：`style_lint.ps1` + `ai_cliches.json` 扫描微表情套话、空洞氛围词、书面逻辑拐杖词、重复段首、均质句长与目标节奏漂移。
-   - **定性**：`anti-ai-checklist.md` 8 项精修准则（情绪外化、破除排比、对话潜台词、信息倾倒拦截、禁章末说教与末三段门禁、空间站位/视线防穿墙与口语否定词序复核）。
-4. **整本导出（Mode D）**
-   - `export_book.ps1` 按自然章节号合并分章 `.md`，自动剥离 YAML frontmatter 与行内 Markdown 格式符（同时保留场景分隔线），导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
+3. **定量 + 定性双重去 AI 味、时空逻辑与独立审校闭环**
+   - **定量**：`style_lint.ps1` + `ai_cliches.json` 扫描微表情套话、空洞氛围词、书面逻辑拐杖词、翻译腔与生硬书面语、重复段首、均质句长、单分句多层「的」定语堆叠与目标节奏漂移。
+   - **定性 & 独立审校**：`anti-ai-checklist.md` 10 项精修准则（去 AI 味、空间拓扑/距离/在场人物进出、时间线/耗时/状态与信息差防火墙、朗读顺口度与防指标反噬）+ `editorial-audit.md`（单章《审校核对简报》、独立只读审校子代理协议及跨章/分卷回扫）。
+4. **多格式整本导出（Mode D）**
+   - **默认 `.txt`**：`export_book.ps1` 未限定格式时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并分章 `.md`（向后兼容扁平 `chapters/chNNN.md`），自动剥离 YAML frontmatter 与行内 Markdown 格式符（同时保留场景分隔线），导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
+   - **可选模板 `.pdf`**：显式指定 `-Format pdf` 时调用 Windows 原生 Edge/Chrome 无头渲染成书（极简封面仅含书名与本地保存的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman、首行缩进 2 字符、1.5 倍行距、段后 6 磅，零 Python/LaTeX 依赖），内置 4 套含样例预览图的模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义模板。
 
 ---
 
@@ -41,12 +42,14 @@ ink-loom/
         │   ├── style-extraction.md
         │   ├── longform-workflow.md
         │   ├── anti-ai-checklist.md
+        │   ├── editorial-audit.md
         │   ├── styles/_template/             # 空白风格档案模板
         │   └── presets/balanced-literary/    # 内置去作者化通用文学预设（开箱可用）
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
-        │   └── book-templates/
+        │   ├── book-templates/
+        │   └── pdf-templates/                # 内置 4 套 PDF 排版模板
         └── scripts/
             ├── analyze_corpus.ps1
             ├── style_lint.ps1
@@ -94,7 +97,7 @@ MyNovelWorkspace/
 - 「分析 `corpus/` 下的参考小说，帮我提炼风格档案放到 `profiles/`」
 - 「用 `ink-loom` 开一本新书《书名》，绑定 `profiles/<档案名>`（或内置 `balanced-literary`）」
 - 「确认第 1 章细纲，起草正文并跑完风格体检」
-- 「用 `export_book.ps1` 把 `books/<书名>` 导出为 `.txt`」
+- 「用 `export_book.ps1` 把 `books/<书名>` 导出」（默认输出 `.txt`） / 「用 `gufeng-scroll` 模板把 `books/<书名>` 导出为 PDF」
 
 ---
 

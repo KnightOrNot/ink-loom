@@ -1,0 +1,12 @@
+{
+  "name": "gufeng-scroll",
+  "display_name": "古风典籍（A5 宣纸朱砂风）",
+  "description": "面向武侠、仙侠、历史古风题材：A5 开本、宣纸米白底色、楷体章题与朱砂双框封面/卷扉页、可跳转目录；正文统一宋体 + Times New Roman，1.5 倍行距、段首缩进 2 字符、段后 6 磅。",
+  "page_size": "A5 (148mm × 210mm)",
+  "recommended_for": "武侠、仙侠、历史权谋、志怪古风",
+  "toc_title": "卷 目",
+  "show_cover": true,
+  "show_toc": true,
+  "show_volume_headers": true,
+  "page_break_per_chapter": true
+}

@@ -5,12 +5,12 @@ description: >-
   corpus/, initialize long-form serialized novel projects under books/, draft
   and revise chapters in a target style while suppressing AI writing tics, run
   quantitative style linting, maintain cross-chapter continuity/foreshadowing
-  logs, and export finished books to .txt.
+  logs, and export finished books to .txt (default) or styled .pdf with templates.
 ---
 
 # Ink Loom — 长篇小说风格提炼与连载创作指南
 
-本 Skill 采用**通用创作引擎与个人风格档案解耦**、**核心文风层与可选题材模块解耦**的双重架构，覆盖「语料分析 → 开书立项 → 分章连载写作 → 量化体检与定性润色 → 记忆同步 → 整本导出」全流程。
+本 Skill 采用**通用创作引擎与个人风格档案解耦**、**核心文风层与可选题材模块解耦**的双重架构，覆盖「语料分析 → 开书立项 → 分章连载写作 → 量化体检与定性润色 → 记忆同步 → 整本多格式导出」全流程。
 
 > **运行时说明**：所有辅助脚本均为零外部依赖的纯 Windows PowerShell 5.1+ 脚本，统一通过以下命令调用：
 > `powershell -NoProfile -ExecutionPolicy Bypass -File "<script_path>" ...`
@@ -30,8 +30,9 @@ description: >-
 
 1. **原创性红线**：从参考文本只学习叙事技法、句段节奏、对话张力与描写颗粒度；**严禁**复刻参考作品的剧情桥段、专有名词、角色姓名或原句复读。
 2. **默认逐章确认，按需批量连写**：默认每写完并体检润色好 1 章即停下交付用户审阅；仅当用户明确要求「连写 N 章」时启用批量推进（批量推进时仍须逐章完成写前读档、体检润色与写后记忆同步，绝不跳步）。
-3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.ps1` 量化体检 → 对照 `anti-ai-checklist.md` 完成定性重写、**空间站位/视线边界与口语否定词序复核**及**末三段单独复核**（直到 `PASS` 或无 `HIGH` 项）→ 更新 `04-chapter-log.md` / `01-characters.md` / `03-foreshadowing.md`。
+3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.ps1` 量化体检 → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（显式输出时空核对与朗读顺口度挑刺改写记录；批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步更新 `04-chapter-log.md` / `01-characters.md` / `03-foreshadowing.md` / `05-timeline-state.md`。
 4. **章末钩子轮换防腻**：每章结尾须从 `longform-workflow.md` 定义的 5 类招式（`[余韵留白]`/`[信息悖论]`/`[表里变脸]`/`[轻话藏雷]`/`[异象起势]`）中明确选用并记入 `04-chapter-log.md`，连续 2 章不得重复同一招式。
+5. **顺口度优先于机械凑指标 & 阶段性回扫**：严禁为迎合 `style_lint.ps1` 段长/句长数字硬切碎句或硬换生僻怪词；每写满 3–5 章执行一次跨章时空回扫，每卷完结后须完成分卷总复核再开新卷。
 
 ---
 
@@ -53,22 +54,40 @@ description: >-
   - [02-outline.md](./resources/book-templates/02-outline.md)
   - [03-foreshadowing.md](./resources/book-templates/03-foreshadowing.md)
   - [04-chapter-log.md](./resources/book-templates/04-chapter-log.md)
-- 优先从工作区 `profiles/` 中列出可选风格档案（若无则提供内置 `balanced-literary`），明确绑定 `style-guide.md` 与是否启用 `genre-module.md`，经用户确认设定与开篇细纲后再动笔。
+  - [05-timeline-state.md](./resources/book-templates/05-timeline-state.md)
+- 优先从工作区 `profiles/` 中列出可选风格档案（若无则提供内置 `balanced-literary`），明确绑定 `style-guide.md` 与是否启用 `genre-module.md`，初始化首卷目录 `chapters/vol01/` 与 `export/`，经用户确认设定与开篇细纲后再动笔。
 
 ### 模式 C：连载写作与风格闭环（Draft, Lint & Sync）
 日常推进章节（单章或「连写 N 章」）时执行：
-1. 严格按照 [长篇创作SOP](./references/longform-workflow.md) 的 **Phase 3（写前上下文加载协议）** 读取设定、角色、伏笔、近 2–3 章摘要、上一章正文尾部、目标风格 `style-guide.md` 与 1–2 个对应场景范例（优先取 `profiles/<profile>/examples/`，若使用内置预设则取 `<skill_dir>/references/presets/balanced-literary/examples/`）。
-2. 按章细纲撰写正文至 `books/<book-name>/chapters/chNNN.md`。
+1. 严格按照 [长篇创作SOP](./references/longform-workflow.md) 的 **Phase 3（写前上下文加载协议）** 读取设定、角色、伏笔、**时空与状态硬账本（`05-timeline-state.md`）**、近 2–3 章摘要、上一章正文尾部、目标风格 `style-guide.md` 与 1–2 个对应场景范例（优先取 `profiles/<profile>/examples/`，若使用内置预设则取 `<skill_dir>/references/presets/balanced-literary/examples/`）。
+2. 按章细纲撰写正文至 `books/<book-name>/chapters/volNN/chNNN.md`（按全书顺延编号 `ch001.md`、`ch022.md`…，frontmatter 记录 `volume`；旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
 3. 运行量化体检脚本：[style_lint.ps1](./scripts/style_lint.ps1)（传入 `-ProfileDir "<resolved_profile_dir>"` 或 `-MetricsPath`，配合默认词典 [ai_cliches.json](./resources/ai_cliches.json)）。
-4. 对照 [去AI味自检清单](./references/anti-ai-checklist.md) 进行定性润色并复检，直至体检过关。
-5. 执行 **Phase 5（写后记忆同步）**，更新摘要、角色状态与伏笔账本。
+4. 对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md)（全 10 项）并按 [独立审校门禁](./references/editorial-audit.md) 完成定性润色与《审校核对简报》（批量连写与关键高潮章优先启用独立只读审校子代理）并复检，直至体检过关且无时空/顺口度硬伤。
+5. 执行 **Phase 5（写后记忆同步）**，更新摘要、角色状态、伏笔账本与 `05-timeline-state.md`。
+6. **Phase 6（阶段性回扫）**：每写满 3–5 章跑一轮跨章时空与状态一致性回扫；每卷完结后完成分卷总复核（[editorial-audit.md](./references/editorial-audit.md)），再开启下一卷。
 
-### 模式 D：导出整本 `.txt`（Export Book）
-当用户需要将已写章节合并导出供外部阅读器阅读时执行：
-- 运行导出脚本：[export_book.ps1](./scripts/export_book.ps1)
+### 模式 D：导出整本（Export Book：默认 `.txt`，可选模板 `.pdf`）
+当用户需要将已写章节合并导出供阅读或审稿时执行（[export_book.ps1](./scripts/export_book.ps1)，自动递归扫描 `chapters/volNN/chNNN.md` 并按卷与章自然序排列，同时向后兼容扁平 `chapters/chNNN.md`）：
+- **默认导出 `.txt`**（用户未限定格式时一律走此默认分支）：
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" `
+    -BookDir "books/<book-name>"
+  ```
+  - 默认输出到 `books/<book-name>/export/<book-name>.txt`（支持 `-OutputPath` 自定义路径，以及 `-Encoding utf8 | utf8bom | gb18030`）。
+- **限定导出 `.pdf`（交互确认与版式铁律）**：
+  1. **询问模板时必须附带样例图**：当用户要求导出 `.pdf` 但尚未明确指定模板时，先用文字简要说明内置模板特点，并**同时展示各模板的样例图片**（Markdown 图片链接，指向 `<skill_dir>/resources/pdf-templates/previews/<template>.png`）供用户参考选择（详见 [PDF 模板库与样例](./resources/pdf-templates/README.md)）：
+     - `classic-book`（默认，A5 经典平装书）：`previews/classic-book.png`
+     - `gufeng-scroll`（A5 古风宣纸朱砂风）：`previews/gufeng-scroll.png`
+     - `modern-clean`（A4 现代极简审稿版）：`previews/modern-clean.png`
+     - `mobile-reader`（手机/墨水屏便携版）：`previews/mobile-reader.png`
+     - 若工作区存在 `templates/pdf/<name>/`，一并列出供选（可通过 `-ListTemplates` 查询）。
+  2. **本地作者名一次性配置（不上传远程）**：先检查工作区根目录 `ink-loom.local.json` 中的 `author` 字段。若已有值则直接沿用、**不再提问**；若缺失或为空（脚本也会以退出码 `2` 和 `AUTHOR_REQUIRED` 拦截），在询问模板时**一并向用户询问作者署名**，并在执行 `export_book.ps1` 时传入 `-Author "<作者名>"`，脚本会自动写入 `ink-loom.local.json`（已 `.gitignore`），之后不再重复询问。
+  3. **统一 PDF 版式标准**：所有模板均保持「极简封面（仅书名+作者名）、可跳转超链接目录、分卷独立成页、正文中文宋体 + 英文 Times New Roman（段首缩进 2 字符、1.5 倍行距、段前 0、段后 6 磅）」。
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" `
     -BookDir "books/<book-name>" `
-    -Encoding utf8
+    -Format pdf `
+    -PdfTemplate classic-book
   ```
-- 默认输出到 `books/<book-name>/export/<book-name>.txt`（支持 `-OutputPath` 自定义路径，以及 `-Encoding utf8 | utf8bom | gb18030`）。
+  - 支持可选参数 `-Author`、`-AuthorConfigPath`、`-NoCover`、`-NoToc`、`-KeepHtml`、`-BrowserPath`。
+  - **PDF 运行时说明**：通过 Windows 原生 Microsoft Edge 或 Google Chrome 无头打印渲染（零 Python/Node/LaTeX 外部依赖）；在受限终端沙箱中执行 PDF 渲染时可能需要使用沙箱外权限运行该单条导出命令。

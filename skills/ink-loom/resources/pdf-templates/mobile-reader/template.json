@@ -1,0 +1,12 @@
+{
+  "name": "mobile-reader",
+  "display_name": "便携屏读（手机 / 墨水屏）",
+  "description": "针对手机与 6–7 寸电纸书优化：窄边距、大字号高对比、紧凑章首、极简封面、可跳转目录与分卷独立成页；正文统一宋体 + Times New Roman，1.5 倍行距、段首缩进 2 字符、段后 6 磅。",
+  "page_size": "108mm × 180mm (便携竖屏)",
+  "recommended_for": "手机、Kindle、文石/掌阅墨水屏随身追读",
+  "toc_title": "目录",
+  "show_cover": true,
+  "show_toc": true,
+  "show_volume_headers": true,
+  "page_break_per_chapter": true
+}

@@ -271,6 +271,22 @@ while ($i -le ($sentenceLengths.Count - 5)) {
     }
 }
 
+# Check dense nested 'de' (\u7684) modifier stacks within a single unpunctuated clause
+$clauseSplitPat = '[\u3002\uff0c\uff01\uff1f\uff1b\uff1a\u3001!?,;:\u201c\u201d\u300c\u300d\u300e\u300f"]+'
+foreach ($item in $proseLines) {
+    $clauses = [regex]::Split($item.Text, $clauseSplitPat)
+    foreach ($cl in $clauses) {
+        $clTrim = $cl.Trim()
+        if ($clTrim.Length -lt 12) { continue }
+        $deCount = ([regex]::Matches($clTrim, '\u7684')).Count
+        if ($deCount -ge 3) {
+            $medIssues++
+            $preview = if ($clTrim.Length -gt 24) { $clTrim.Substring(0, 24) + "..." } else { $clTrim }
+            $structureWarnings.Add("Line $($item.LineNum): Dense nested 'de' modifier stack ($deCount in one clause): $preview")
+        }
+    }
+}
+
 # Metric target checks
 $metricWarnings = New-Object System.Collections.Generic.List[string]
 if (-not [string]::IsNullOrEmpty($MetricsPath)) {
@@ -383,3 +399,4 @@ if ($structureWarnings.Count -gt 0) {
     Write-Output "`n[Structure & Rhythm Warnings]"
     foreach ($w in $structureWarnings) { Write-Output "  - $w" }
 }
+Write-Output "`nNote: Quantitative PASS only checks rhythm & cliches; complete the Editorial Audit Gate (fluency + spatio-temporal logic) before finalizing."

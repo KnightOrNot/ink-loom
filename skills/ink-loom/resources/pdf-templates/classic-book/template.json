@@ -1,0 +1,12 @@
+{
+  "name": "classic-book",
+  "display_name": "经典平装书（A5 宋体）",
+  "description": "仿实体平装小说排版：A5 开本、极简封面、可跳转目录、分卷独立成页、页眉书名与页脚页码；正文统一宋体 + Times New Roman，1.5 倍行距、段首缩进 2 字符、段后 6 磅。",
+  "page_size": "A5 (148mm × 210mm)",
+  "recommended_for": "通用长篇小说、实体成书质感阅读",
+  "toc_title": "目 录",
+  "show_cover": true,
+  "show_toc": true,
+  "show_volume_headers": true,
+  "page_break_per_chapter": true
+}

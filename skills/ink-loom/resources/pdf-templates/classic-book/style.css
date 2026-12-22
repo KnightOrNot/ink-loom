@@ -1,0 +1,261 @@
+@page {
+  size: 148mm 210mm;
+  margin: 20mm 16mm 22mm 16mm;
+  @top-center {
+    content: "{{BOOK_TITLE}}";
+    font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", serif;
+    font-size: 8.5pt;
+    color: #888888;
+    letter-spacing: 0.12em;
+  }
+  @bottom-center {
+    content: "— " counter(page) " —";
+    font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", serif;
+    font-size: 8.5pt;
+    color: #666666;
+  }
+}
+
+@page cover {
+  @top-center { content: none; }
+  @bottom-center { content: none; }
+}
+
+@page toc {
+  @top-center { content: none; }
+  @bottom-center { content: none; }
+}
+
+@page volume {
+  @top-center { content: none; }
+  @bottom-center { content: none; }
+}
+
+@page :first {
+  @top-center { content: none; }
+  @bottom-center { content: none; }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  color: #1f1f1f;
+  text-align: justify;
+  word-break: break-word;
+}
+
+/* Minimal Cover */
+.cover-page {
+  page: cover;
+  page-break-after: always;
+  break-after: page;
+  min-height: 162mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 16mm 10mm;
+}
+
+.cover-inner {
+  width: 100%;
+  padding: 22mm 8mm;
+  border-top: 1.5pt solid #333333;
+  border-bottom: 1.5pt solid #333333;
+}
+
+.cover-title {
+  margin: 0 0 8mm 0;
+  font-size: 26pt;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #111111;
+}
+
+.cover-author {
+  margin: 0;
+  font-size: 12pt;
+  color: #333333;
+  letter-spacing: 0.12em;
+}
+
+/* Hyperlinked TOC */
+.toc-page {
+  page: toc;
+  page-break-after: always;
+  break-after: page;
+  padding-top: 6mm;
+}
+
+.toc-heading {
+  margin: 0 0 8mm 0;
+  text-align: center;
+  font-size: 15pt;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: #1f1f1f;
+  padding-bottom: 3mm;
+  border-bottom: 0.75pt solid #cccccc;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-volume {
+  margin: 5mm 0 2mm 0;
+  font-size: 10pt;
+  font-weight: 700;
+  color: #333333;
+  letter-spacing: 0.06em;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.toc-volume a {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+}
+
+.toc-item {
+  margin: 1.8mm 0;
+  font-size: 9.8pt;
+  line-height: 1.5;
+  border-bottom: 0.5pt dotted #dddddd;
+  padding-bottom: 1mm;
+}
+
+.toc-item a {
+  color: #222222;
+  text-decoration: none;
+  display: block;
+}
+
+/* Standalone Volume Divider Page */
+.volume-page {
+  page: volume;
+  page-break-before: always;
+  break-before: page;
+  page-break-after: always;
+  break-after: page;
+  min-height: 162mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 16mm 10mm;
+}
+
+.volume-inner {
+  width: 86%;
+  padding: 14mm 6mm;
+  border-top: 1pt solid #666666;
+  border-bottom: 1pt solid #666666;
+}
+
+.volume-title {
+  margin: 0;
+  font-size: 18pt;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #1f1f1f;
+}
+
+/* Chapters */
+.chapter {
+  margin-bottom: 10mm;
+}
+
+body.page-break-chapters .chapter {
+  page-break-before: always;
+  break-before: page;
+}
+
+body.page-break-chapters .chapter.first-chapter,
+body.page-break-chapters .chapter.after-volume {
+  page-break-before: auto;
+  break-before: auto;
+}
+
+.chapter-title {
+  margin: 2mm 0 8mm 0;
+  padding-bottom: 3.5mm;
+  text-align: center;
+  font-size: 14.5pt;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+  color: #111111;
+  border-bottom: 0.75pt solid #d4d4d4;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.chapter-body {
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  line-height: 1.5;
+}
+
+.chapter-body p {
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  text-indent: 2em;
+  line-height: 1.5;
+  margin-top: 0;
+  margin-bottom: 6pt;
+  orphans: 2;
+  widows: 2;
+}
+
+.chapter-body .section-heading {
+  font-size: 11.5pt;
+  font-weight: 700;
+  margin: 8pt 0 6pt 0;
+  text-indent: 0;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.chapter-body blockquote {
+  margin: 0 2mm 6pt 1.5em;
+  padding: 1.5mm 0 1.5mm 3.5mm;
+  border-left: 1.5pt solid #aaaaaa;
+  font-family: "Times New Roman", "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  line-height: 1.5;
+  color: #444444;
+  font-size: 10pt;
+}
+
+.chapter-body blockquote p {
+  text-indent: 0;
+  margin-top: 0;
+  margin-bottom: 6pt;
+  line-height: 1.5;
+}
+
+.chapter-body blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.scene-break {
+  text-align: center;
+  margin: 5mm 0;
+  color: #888888;
+  font-size: 9pt;
+  letter-spacing: 0.3em;
+}
+
+.scene-break::before {
+  content: "✦  ✦  ✦";
+}
