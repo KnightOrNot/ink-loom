@@ -17,8 +17,8 @@ An **Antigravity Skill** for extracting writing-style profiles from reference Ch
    - Mandatory pre-draft context loading protocol + chapter-by-chapter confirmation by default (with explicit support for batch drafting `"连写 N 章"`) + periodic 3–5 chapter sweeps and end-of-volume audits (Phase 6).
    - Built-in **5 Chapter-Ending Hook Patterns** (`[余韵留白]` / `[信息悖论]` / `[表里变脸]` / `[轻话藏雷]` / `[异象起势]`), non-repetition rotation guardrails across consecutive chapters, and a pre-finalization check on the last 1–3 paragraphs.
 3. **Quantitative + Qualitative Anti-AI, Fluency & Editorial Audit Loop**
-   - **Quantitative**: `style_lint.ps1` + `ai_cliches.json` flags overused micro-expressions, empty atmosphere clichés, logical crutch connectors, stiff translationese, repetitive paragraph openers, uniform sentence-length streaks, dense nested `的` modifier stacks, and metric drift against target ranges.
-   - **Qualitative & Independent Audit**: `anti-ai-checklist.md` 10-point editorial gate (anti-AI craft, spatial topology/distance/cast tracking, timeline/travel/state & information-firewall continuity, Chinese read-aloud fluency, and anti-metric-gaming) + `editorial-audit.md` (structured Chapter Audit Brief, independent read-only audit subagent protocol, and cross-chapter/volume sweeps).
+   - **Quantitative**: `style_lint.ps1` + `ai_cliches.json` (auto-merges optional local `ink-loom.cliches.local.json`) flags overused micro-expressions, empty atmosphere clichés, logical crutch connectors, stiff translationese, repetitive paragraph openers, uniform sentence-length streaks, dense nested `的` modifier stacks, and metric drift against target ranges.
+   - **Qualitative & Independent Audit**: `anti-ai-checklist.md` 10-point editorial gate (anti-AI craft, spatial topology/distance/cast tracking, timeline/travel/state & information-firewall continuity, Chinese read-aloud fluency, and anti-metric-gaming) + `editorial-audit.md` (structured Chapter Audit Brief, independent read-only audit subagent protocol, cross-chapter/volume sweeps, and constant-token hot/cold local lessons with genre filtering & eviction).
 4. **Multi-Format Full-Book Export (Mode D)**
    - **Default `.txt`**: Without `-Format`, `export_book.ps1` recursively scans `chapters/volNN/chNNN.md` in natural volume and chapter order (backward-compatible with flat `chapters/chNNN.md`), strips YAML frontmatter and inline Markdown formatting while preserving scene breaks, and exports clean `.txt` in UTF-8, UTF-8 BOM, or GB18030.
    - **Template-Based `.pdf`**: With `-Format pdf`, renders print-ready Chinese PDFs via native Windows Edge/Chrome headless (`--print-to-pdf`, zero Python/LaTeX dependencies) featuring a minimal title+author cover (persisted locally in gitignored `ink-loom.local.json`), clickable hyperlinked TOC, standalone volume divider pages, and unified Songti + Times New Roman prose (`1.5` line-height, `2em` indent, `6pt` paragraph spacing). Includes 4 built-in templates with visual previews (`classic-book` default, `gufeng-scroll`, `modern-clean`, `mobile-reader`) plus custom workspace templates under `templates/pdf/<name>/`.
@@ -48,6 +48,9 @@ ink-loom/
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
+        │   ├── local-cliches-template.json   # Optional local regex ban-list template
+        │   ├── lessons-template.md           # Hot rules template (<=15 one-line rules)
+        │   ├── lessons-cases-template.md     # Cold archive template (full cases)
         │   ├── book-templates/
         │   └── pdf-templates/                # Built-in PDF layout templates (4 presets)
         └── scripts/
@@ -82,6 +85,9 @@ MyNovelWorkspace/
 ├── corpus/                 # Reference .txt novels (recommended to .gitignore)
 ├── profiles/               # Extracted personal style profiles & scene examples
 ├── books/                  # Serialized book projects and chapter drafts
+├── ink-loom.lessons.local.md       # Local hot rules (<=15 lines, gitignored)
+├── ink-loom.lessons-cases.local.md # Local cold case archive (gitignored)
+├── ink-loom.cliches.local.json     # Optional local regex cliches (gitignored)
 └── .agents/skills/ink-loom/
 ```
 

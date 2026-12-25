@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "description": "Optional workspace-local personal cliche and banned phrase patterns (copy to workspace root as ink-loom.cliches.local.json; gitignored, auto-merged by style_lint.ps1).",
+  "categories": [
+    {
+      "category": "personal_phrase_ban",
+      "label": "个人自定义禁用词与高频口癖",
+      "severity": "MED",
+      "max_allowed": 0,
+      "hint": "命中个人局部禁用表达或高频口癖，请按上下文改用更自然的动作、白描或口语。",
+      "patterns": []
+    }
+  ]
+}

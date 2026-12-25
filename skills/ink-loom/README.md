@@ -11,8 +11,8 @@
    - 标准化单书六件套：`00-bible.md`（设定集）、`01-characters.md`（动态角色卡）、`02-outline.md`（卷纲/章细纲）、`03-foreshadowing.md`（伏笔账本）、`04-chapter-log.md`（滚动摘要）、`05-timeline-state.md`（时空与状态硬账本 SSOT），正文按卷存放在 `chapters/volNN/chNNN.md`。
    - 写前强制加载上下文协议 + 默认逐章确认（支持显式指令「连写 N 章」）+ 每 3–5 章跨章回扫与分卷总复核（Phase 6）。
 3. **双重去 AI 味、时空逻辑与独立审校闭环**
-   - 定量：`style_lint.ps1` + `ai_cliches.json` 检查微表情套话、空洞氛围词、逻辑拐杖词、翻译腔与生硬书面语、重复段首、均质句长、单分句多层「的」定语堆叠与目标节奏漂移。
-   - 定性：`anti-ai-checklist.md` 十项精修准则（含末三段门禁、空间拓扑/距离/在场人物、时间线/耗时/信息差防火墙、朗读顺口度与防指标反噬）+ `editorial-audit.md` 审校门禁（《审校核对简报》及独立只读审校子代理协议）。
+   - 定量：`style_lint.ps1` + `ai_cliches.json`（自动合并可选本地 `ink-loom.cliches.local.json`）检查微表情套话、空洞氛围词、逻辑拐杖词、翻译腔与生硬书面语、重复段首、均质句长、单分句多层「的」定语堆叠与目标节奏漂移。
+   - 定性：`anti-ai-checklist.md` 十项精修准则（含末三段门禁、空间拓扑/距离/在场人物、时间线/耗时/信息差防火墙、朗读顺口度与防指标反噬）+ `editorial-audit.md` 审校门禁（《审校核对简报》、独立只读审校子代理协议与本地热/冷分离实战经验库）。
 4. **多格式整本导出（Mode D）**
    - **默认 `.txt`**：`export_book.ps1` 未指定 `-Format` 时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并正文（向后兼容扁平 `chapters/chNNN.md`），剥离 YAML frontmatter 与 Markdown 格式符，导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
    - **可选模板 `.pdf`**：显式传入 `-Format pdf` 时，调用本机 Edge/Chrome 无头引擎渲染成书（极简封面仅含书名与本地配置的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman 1.5 倍行距 / 段后 6 磅），内置 4 套带样例图预览的模板（`classic-book` / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义扩展。
@@ -24,6 +24,9 @@ YourNovelWorkspace/
 ├── corpus/                 # [本地私有] 放入喜欢的参考 .txt 小说
 ├── profiles/               # [本地私有] 提取出的个人风格档案（含 examples/）
 ├── books/                  # [本地私有] 长篇工程、章节草稿与导出成品
+├── ink-loom.lessons.local.md       # [本地私有] 热红线（<=15 条单行，恒定低 Token）
+├── ink-loom.lessons-cases.local.md # [本地私有] 冷档案（完整正反例与归档，按需检索）
+├── ink-loom.cliches.local.json     # [本地私有] 个人禁用词正则（style_lint 自动合并）
 └── .agents/skills/ink-loom/     # 本 Skill 本体（或全局安装于 ~/.gemini/config/skills/ink-loom/）
 ```
 

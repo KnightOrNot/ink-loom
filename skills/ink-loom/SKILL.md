@@ -23,6 +23,10 @@ description: >-
 - **风格档案发现优先级**（避免把个人偏好写死在 Skill 内部）：
   1. **优先读取当前工作区 `profiles/<profile-name>/`**：扫描其中自包含的风格目录（含 `style-guide.md`、`metrics.json`、可选 `genre-module.md` 与 `examples/`）。
   2. **若工作区尚无 `profiles/`**：回退使用内置通用示例预设 [balanced-literary](./references/presets/balanced-literary/style-guide.md)（完全去作者化，可直接开书），或引导用户将参考 `.txt` 放入 `corpus/` 后执行模式 A 生成专属风格档案。
+- **个人实战经验库与本地词典（本地私有，恒定低 Token）**：工作区根目录采用三层分离且全部 `.gitignore`（**严禁写入 `<skill_dir>` 或上传远程**）：
+  - **热文件 `ink-loom.lessons.local.md`**（模板：[lessons-template.md](./resources/lessons-template.md)）：仅存 ≤ 15 条带题材标签的单行红线，写前与常规审校**只读本文件**；
+  - **冷档案 `ink-loom.lessons-cases.local.md`**（模板：[lessons-cases-template.md](./resources/lessons-cases-template.md)）：存完整 `[L-NNN]` 正反例与归档，常规写章严禁通读；
+  - **0 Token 词典 `ink-loom.cliches.local.json`**（模板：[local-cliches-template.json](./resources/local-cliches-template.json)）：个人禁用词/机械口癖正则，`style_lint.ps1` 自动合并扫描。
 
 ---
 
@@ -30,7 +34,7 @@ description: >-
 
 1. **原创性红线**：从参考文本只学习叙事技法、句段节奏、对话张力与描写颗粒度；**严禁**复刻参考作品的剧情桥段、专有名词、角色姓名或原句复读。
 2. **默认逐章确认，按需批量连写**：默认每写完并体检润色好 1 章即停下交付用户审阅；仅当用户明确要求「连写 N 章」时启用批量推进（批量推进时仍须逐章完成写前读档、体检润色与写后记忆同步，绝不跳步）。
-3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.ps1` 量化体检 → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（显式输出时空核对与朗读顺口度挑刺改写记录；批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步更新 `04-chapter-log.md` / `01-characters.md` / `03-foreshadowing.md` / `05-timeline-state.md`。
+3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.ps1` 量化体检 → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（显式输出时空核对与朗读顺口度挑刺改写记录；批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步更新 `04-chapter-log.md` / `01-characters.md` / `03-foreshadowing.md` / `05-timeline-state.md`（并将可复用的语言/语法/时空教训沉淀至工作区 `ink-loom.lessons.local.md`）。
 4. **章末钩子轮换防腻**：每章结尾须从 `longform-workflow.md` 定义的 5 类招式（`[余韵留白]`/`[信息悖论]`/`[表里变脸]`/`[轻话藏雷]`/`[异象起势]`）中明确选用并记入 `04-chapter-log.md`，连续 2 章不得重复同一招式。
 5. **顺口度优先于机械凑指标 & 阶段性回扫**：严禁为迎合 `style_lint.ps1` 段长/句长数字硬切碎句或硬换生僻怪词；每写满 3–5 章执行一次跨章时空回扫，每卷完结后须完成分卷总复核再开新卷。
 
@@ -59,12 +63,12 @@ description: >-
 
 ### 模式 C：连载写作与风格闭环（Draft, Lint & Sync）
 日常推进章节（单章或「连写 N 章」）时执行：
-1. 严格按照 [长篇创作SOP](./references/longform-workflow.md) 的 **Phase 3（写前上下文加载协议）** 读取设定、角色、伏笔、**时空与状态硬账本（`05-timeline-state.md`）**、近 2–3 章摘要、上一章正文尾部、目标风格 `style-guide.md` 与 1–2 个对应场景范例（优先取 `profiles/<profile>/examples/`，若使用内置预设则取 `<skill_dir>/references/presets/balanced-literary/examples/`）。
+1. 严格按照 [长篇创作SOP](./references/longform-workflow.md) 的 **Phase 3（写前上下文加载协议）** 读取设定、角色、伏笔、**时空与状态硬账本（`05-timeline-state.md`）**、近 2–3 章摘要、上一章正文尾部、目标风格 `style-guide.md`、1–2 个对应场景范例（优先取 `profiles/<profile>/examples/`，若使用内置预设则取 `<skill_dir>/references/presets/balanced-literary/examples/`）以及**工作区 `ink-loom.lessons.local.md`（若存在）**。
 2. 按章细纲撰写正文至 `books/<book-name>/chapters/volNN/chNNN.md`（按全书顺延编号 `ch001.md`、`ch022.md`…，frontmatter 记录 `volume`；旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
-3. 运行量化体检脚本：[style_lint.ps1](./scripts/style_lint.ps1)（传入 `-ProfileDir "<resolved_profile_dir>"` 或 `-MetricsPath`，配合默认词典 [ai_cliches.json](./resources/ai_cliches.json)）。
-4. 对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md)（全 10 项）并按 [独立审校门禁](./references/editorial-audit.md) 完成定性润色与《审校核对简报》（批量连写与关键高潮章优先启用独立只读审校子代理）并复检，直至体检过关且无时空/顺口度硬伤。
-5. 执行 **Phase 5（写后记忆同步）**，更新摘要、角色状态、伏笔账本与 `05-timeline-state.md`。
-6. **Phase 6（阶段性回扫）**：每写满 3–5 章跑一轮跨章时空与状态一致性回扫；每卷完结后完成分卷总复核（[editorial-audit.md](./references/editorial-audit.md)），再开启下一卷。
+3. 运行量化体检脚本：[style_lint.ps1](./scripts/style_lint.ps1)（传入 `-ProfileDir "<resolved_profile_dir>"` 或 `-MetricsPath`，配合默认词典 [ai_cliches.json](./resources/ai_cliches.json)；若工作区存在 `ink-loom.cliches.local.json` 会自动合并扫描，亦可用 `-LocalClichesPath` 指定）。
+4. 对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md)（全 10 项）及 `ink-loom.lessons.local.md` 历史红线，按 [独立审校门禁](./references/editorial-audit.md) 完成定性润色与《审校核对简报》（批量连写与关键高潮章优先启用独立只读审校子代理）并复检，直至体检过关且无时空/顺口度硬伤。
+5. 执行 **Phase 5（写后记忆同步）**，更新摘要、角色状态、伏笔账本、`05-timeline-state.md`，并按需将新教训沉淀至冷档案 `ink-loom.lessons-cases.local.md`、晋升/淘汰热文件 `ink-loom.lessons.local.md` 或下沉至 `ink-loom.cliches.local.json`。
+6. **Phase 6（阶段性回扫）**：每写满 3–5 章跑一轮跨章时空与状态一致性回扫；每卷完结后完成分卷总复核并执行热/冷经验库合并、淘汰与归档（[editorial-audit.md](./references/editorial-audit.md)），再开启下一卷。
 
 ### 模式 D：导出整本（Export Book：默认 `.txt`，可选模板 `.pdf`）
 当用户需要将已写章节合并导出供阅读或审稿时执行（[export_book.ps1](./scripts/export_book.ps1)，自动递归扫描 `chapters/volNN/chNNN.md` 并按卷与章自然序排列，同时向后兼容扁平 `chapters/chNNN.md`）：

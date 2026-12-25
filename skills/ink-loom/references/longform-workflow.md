@@ -57,19 +57,20 @@
 3. **角色、伏笔与时空硬账本层**：`01-characters.md` 中所有在本章出场或被提及的角色卡（重点核对说话口癖、当前物理位置与关系状态）；`03-foreshadowing.md` 中状态为「未回收/推进中」的条目；以及 `05-timeline-state.md`（**时间线与倒计时、地理距离耗时基准、关键道具/马匹流转、伤势易容与角色信息差防火墙**；若旧工程尚无该文件，建议在开启新卷前先行补建）。
 4. **连续性层**：`04-chapter-log.md` 的最近 2–3 章摘要（含最近 2 章使用的**章末钩子类型**，避免连用同款收尾）；以及上一章 `chapters/volNN/ch(N-1).md` 的**末尾 40–80 行**（按 `04-chapter-log.md` 的「卷」列定位，跨卷时读取上一卷末章；旧工程扁平 `chapters/ch(N-1).md` 同样兼容；上一章中段的伤势/道具/退场变更须对照 `05-timeline-state.md` 核实，切勿默认仅靠末尾 40–80 行就能覆盖全章），保证语流、时间线和动作衔接无缝。
 5. **范例层（按需加载）**：根据本章最吃重的 1–2 个场景类型，从 `<profile_dir>/examples/` 读取对应的技法范例文件（如 `dialogue.md`、`action-pacing.md`），只学结构与节奏。
+6. **个人实战经验层（恒定低 Token，仅读热文件）**：若工作区根目录存在热文件 `ink-loom.lessons.local.md`，写前**仅读取该文件**并按 `[通用]` + 当前书题材标签过滤生效，**严禁通读冷档案 `ink-loom.lessons-cases.local.md`**。
 
 ---
 
 ## Phase 4：正文起草 → 量化体检 → 定性润色闭环
 
 1. **起草**：按章细纲写入 `books/<book-name>/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`）。
-2. **量化体检**：运行 `style_lint.ps1`：
+2. **量化体检**：运行 `style_lint.ps1`（若工作区存在 `ink-loom.cliches.local.json`，脚本会自动合并扫描个人禁用词与口癖，0 token 消耗）：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/style_lint.ps1" `
      -ChapterPath "books/<book-name>/chapters/volNN/chNNN.md" `
      -ProfileDir "<profile_dir>"
    ```
-3. **独立审校门禁（10 项全检 + 《审校核对简报》）**：逐条对照 [anti-ai-checklist.md](./anti-ai-checklist.md) 全部 **10 项**（含末三段门禁、空间拓扑/距离/在场人物、时间线/耗时/信息差防火墙、汉语自然顺口度与防指标反噬），并按 [editorial-audit.md](./editorial-audit.md) 在对话中显式输出本章《审校核对简报》（时间耗时、空间与人物进出、道具与信息边界、朗读顺口度 2–5 处挑刺改写）。
+3. **独立审校门禁（10 项全检 + 《审校核对简报》）**：逐条对照 [anti-ai-checklist.md](./anti-ai-checklist.md) 全部 **10 项**（含末三段门禁、空间拓扑/距离/在场人物、时间线/耗时/信息差防火墙、汉语自然顺口度与防指标反噬），并核验工作区 `ink-loom.lessons.local.md`（若存在）中的历史「高频置顶红线」，按 [editorial-audit.md](./editorial-audit.md) 在对话中显式输出本章《审校核对简报》（时间耗时、空间与人物进出、道具与信息边界、朗读顺口度 2–5 处挑刺改写、历史坑点回归与拟沉淀经验）。
    - **批量连写、重大转折章或高潮章**：若环境支持只读子代理委派（如 `invoke_subagent`），优先派发独立只读审校子代理按 `editorial-audit.md` 协议排查 `[BLOCKER]` 与 `[POLISH]`。
    - **顺口度最高原则**：严禁为凑 `style_lint.ps1` 数字硬切碎句或硬换怪词；修复后再次运行 `style_lint.ps1`，确认返回 `PASS`（或全部 `HIGH` 问题清零且核心指标合理）。
    - 注意：只修文风、语病与时空穿帮，不得擅自篡改已确认细纲中的关键剧情事实。
@@ -83,6 +84,7 @@
 2. **`01-characters.md`**：若本章有角色受伤、获得物品、关系破裂/升温、位置大转移或新配角登场，立即更新对应角色状态表。
 3. **`03-foreshadowing.md`**：新增本章埋下的伏笔，推进或标红已回收的伏笔。
 4. **`05-timeline-state.md`**：同步本章起止日期/时辰、倒计时加减、新增地理距离与通行耗时锚点、关键道具/交通工具流转、伤势易容与角色信息差防火墙。
+5. **个人经验沉淀（热/冷分离，私有不上传）**：若本章审校或用户反馈暴露出可跨章/跨书复用的规律，按 [editorial-audit.md](./editorial-audit.md) 第 5 节执行：完整 `[L-NNN]` 正反例写入冷档案 `ink-loom.lessons-cases.local.md`；`频次 >= 2` 或用户强调的规则以单行形式晋升至热文件 `ink-loom.lessons.local.md`（满 15 条执行满额淘汰）；可用正则固定拦截的禁用词/口癖直接写入 `ink-loom.cliches.local.json`（工作区缺失对应文件时自动从 `<skill_dir>/resources/` 模板初始化，严禁写入 `<skill_dir>`）。
 
 ---
 
@@ -90,7 +92,7 @@
 
 按 [editorial-audit.md](./editorial-audit.md) 第 4 节执行：
 - **小周期回扫（每写满 3–5 章）**：拉通核对近 3–5 章时间递进、倒计时、路程耗时、伤势恢复期、道具归属与信息差边界。
-- **分卷总复核（每卷完结后、开新卷前必做）**：整卷拉通校验日历表、地理基准、全角色生死/退场去向、伏笔账目与跨章语感顺口度，修正穿帮并锁定卷末基线后再开启下一卷。
+- **分卷总复核（每卷完结后、开新卷前必做）**：整卷拉通校验日历表、地理基准、全角色生死/退场去向、伏笔账目与跨章语感顺口度，**整理热/冷经验库（合并、晋升、满额淘汰与归档）并按需把机械口癖下沉至 `ink-loom.cliches.local.json`**，修正穿帮并锁定卷末基线后再开启下一卷。
 
 ---
 

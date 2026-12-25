@@ -11,6 +11,7 @@ param(
     [string]$MetricsPath = "",
     [string]$ProfileDir = "",
     [string]$ClichesPath = "",
+    [string]$LocalClichesPath = "",
     [switch]$Json
 )
 
@@ -76,6 +77,20 @@ $ClichesPath = Resolve-FullPath -Path $ClichesPath
 if (-not (Test-Path -LiteralPath $ClichesPath -PathType Leaf)) {
     Write-Error "ClichesPath not found: $ClichesPath"
     exit 1
+}
+
+$resolvedLocalCliches = ""
+if (-not [string]::IsNullOrEmpty($LocalClichesPath)) {
+    $resolvedLocalCliches = Resolve-FullPath -Path $LocalClichesPath
+    if (-not (Test-Path -LiteralPath $resolvedLocalCliches -PathType Leaf)) {
+        Write-Error "LocalClichesPath not found: $resolvedLocalCliches"
+        exit 1
+    }
+} else {
+    $defaultLocalCliches = Resolve-FullPath -Path "ink-loom.cliches.local.json"
+    if (Test-Path -LiteralPath $defaultLocalCliches -PathType Leaf) {
+        $resolvedLocalCliches = $defaultLocalCliches
+    }
 }
 
 function Read-Utf8Text {
@@ -178,12 +193,31 @@ $highIssues = 0
 $medIssues = 0
 
 $clicheObj = (Read-Utf8Text -FilePath $ClichesPath) | ConvertFrom-Json
-foreach ($cat in $clicheObj.categories) {
+$allCategories = New-Object System.Collections.Generic.List[object]
+foreach ($c in $clicheObj.categories) {
+    $allCategories.Add($c)
+}
+if (-not [string]::IsNullOrEmpty($resolvedLocalCliches)) {
+    $localClicheObj = (Read-Utf8Text -FilePath $resolvedLocalCliches) | ConvertFrom-Json
+    $localCatsProp = $localClicheObj.PSObject.Properties['categories']
+    if ($null -ne $localCatsProp -and $null -ne $localCatsProp.Value) {
+        foreach ($lc in $localCatsProp.Value) {
+            $allCategories.Add($lc)
+        }
+    }
+}
+
+foreach ($cat in $allCategories) {
+    $patsProp = $cat.PSObject.Properties['patterns']
+    if ($null -eq $patsProp -or $null -eq $patsProp.Value) { continue }
+    $catPatterns = @($patsProp.Value)
+    if ($catPatterns.Count -eq 0) { continue }
     $matchesList = New-Object System.Collections.Generic.List[hashtable]
     foreach ($item in $proseLines) {
         $lineMatches = New-Object System.Collections.Generic.List[hashtable]
-        foreach ($pat in $cat.patterns) {
-            $ms = [regex]::Matches($item.Text, $pat)
+        foreach ($pat in $catPatterns) {
+            if ([string]::IsNullOrWhiteSpace([string]$pat)) { continue }
+            $ms = [regex]::Matches($item.Text, [string]$pat)
             foreach ($m in $ms) {
                 $lineMatches.Add(@{
                     index = $m.Index
@@ -359,6 +393,7 @@ $result = @{
     verdict = $verdict
     high_issues = $highIssues
     med_issues = $medIssues
+    local_cliches_loaded = (-not [string]::IsNullOrEmpty($resolvedLocalCliches))
     metrics = @{
         total_non_ws_chars = $totalChars
         paragraph_count = $paraLengths.Count
@@ -381,8 +416,9 @@ if ($Json) {
 }
 
 Write-Output "VERDICT: $verdict (HIGH=$highIssues, MED=$medIssues)"
-Write-Output ("Metrics -> Chars: {0} | SentMed: {1} | ParaMed: {2} | ShortSent: {3:P1} | LongSent: {4:P1} | Dlg: {5:P1} | Excl/1k: {6}" -f `
-    $totalChars, $sentMedian, $paraMedian, $shortRatio, $longRatio, $dlgRatio, $exclPer1k)
+$localTag = if (-not [string]::IsNullOrEmpty($resolvedLocalCliches)) { " | LocalCliches: loaded" } else { "" }
+Write-Output ("Metrics -> Chars: {0} | SentMed: {1} | ParaMed: {2} | ShortSent: {3:P1} | LongSent: {4:P1} | Dlg: {5:P1} | Excl/1k: {6}{7}" -f `
+    $totalChars, $sentMedian, $paraMedian, $shortRatio, $longRatio, $dlgRatio, $exclPer1k, $localTag)
 
 if ($clicheHits.Count -gt 0) {
     Write-Output "`n[AI Cliche Violations]"

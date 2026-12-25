@@ -17,8 +17,8 @@
    - 写前强制上下文加载协议 + 默认逐章确认（支持显式指令「连写 N 章」）+ 每 3–5 章跨章回扫与分卷总复核（Phase 6）。
    - 内置**章末钩子 5 大招式库**（余韵留白 / 信息悖论 / 表里变脸 / 轻话藏雷 / 异象起势）、连续两章不重样轮换护栏与定稿前末三段复核门禁。
 3. **定量 + 定性双重去 AI 味、时空逻辑与独立审校闭环**
-   - **定量**：`style_lint.ps1` + `ai_cliches.json` 扫描微表情套话、空洞氛围词、书面逻辑拐杖词、翻译腔与生硬书面语、重复段首、均质句长、单分句多层「的」定语堆叠与目标节奏漂移。
-   - **定性 & 独立审校**：`anti-ai-checklist.md` 10 项精修准则（去 AI 味、空间拓扑/距离/在场人物进出、时间线/耗时/状态与信息差防火墙、朗读顺口度与防指标反噬）+ `editorial-audit.md`（单章《审校核对简报》、独立只读审校子代理协议及跨章/分卷回扫）。
+   - **定量**：`style_lint.ps1` + `ai_cliches.json`（自动合并可选本地 `ink-loom.cliches.local.json`）扫描微表情套话、空洞氛围词、书面逻辑拐杖词、翻译腔与生硬书面语、重复段首、均质句长、单分句多层「的」定语堆叠与目标节奏漂移。
+   - **定性 & 独立审校**：`anti-ai-checklist.md` 10 项精修准则（去 AI 味、空间拓扑/距离/在场人物进出、时间线/耗时/状态与信息差防火墙、朗读顺口度与防指标反噬）+ `editorial-audit.md`（单章《审校核对简报》、独立只读审校子代理协议、跨章/分卷回扫，以及恒定低 Token 的热/冷分离本地经验库与满额淘汰机制）。
 4. **多格式整本导出（Mode D）**
    - **默认 `.txt`**：`export_book.ps1` 未限定格式时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并分章 `.md`（向后兼容扁平 `chapters/chNNN.md`），自动剥离 YAML frontmatter 与行内 Markdown 格式符（同时保留场景分隔线），导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
    - **可选模板 `.pdf`**：显式指定 `-Format pdf` 时调用 Windows 原生 Edge/Chrome 无头渲染成书（极简封面仅含书名与本地保存的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman、首行缩进 2 字符、1.5 倍行距、段后 6 磅，零 Python/LaTeX 依赖），内置 4 套含样例预览图的模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义模板。
@@ -48,6 +48,9 @@ ink-loom/
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
+        │   ├── local-cliches-template.json   # 可选本地禁用词正则模板
+        │   ├── lessons-template.md           # 热红线模板（<=15 条单行）
+        │   ├── lessons-cases-template.md     # 冷档案模板（完整正反例与归档）
         │   ├── book-templates/
         │   └── pdf-templates/                # 内置 4 套 PDF 排版模板
         └── scripts/
@@ -82,6 +85,9 @@ MyNovelWorkspace/
 ├── corpus/                 # 放入你的参考 .txt 小说（建议用 .gitignore 忽略）
 ├── profiles/               # 从 corpus/ 提炼出的个人风格档案与场景范例
 ├── books/                  # 正在连载的小说工程与章节稿
+├── ink-loom.lessons.local.md       # 本地热红线（<=15 条单行，已 .gitignore）
+├── ink-loom.lessons-cases.local.md # 本地冷档案（完整案例，已 .gitignore）
+├── ink-loom.cliches.local.json     # 可选本地禁用词正则（已 .gitignore）
 └── .agents/skills/ink-loom/
 ```
 

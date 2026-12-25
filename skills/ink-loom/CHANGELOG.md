@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1 (2026-12-25) — 热/冷分离经验库、满额淘汰与 0 Token 本地词典
+- **热/冷物理分离（恒定低 Token）**：拆分开源模板为 `resources/lessons-template.md`（热文件 `ink-loom.lessons.local.md`，硬上限 15 条单行红线、仅常规写前与审校读取）与 `resources/lessons-cases-template.md`（冷档案 `ink-loom.lessons-cases.local.md`，存完整 `[L-NNN]` 正反例与归档，常规写章严禁通读），彻底避免多本书积累后的 token 膨胀与注意力稀释。
+- **题材过滤与满额淘汰**：热红线新增 `[通用]` / `[古风]` / `[现代]` 等题材标签与 `最近` 命中字段，按当前书题材过滤生效；热文件满 15 条后自动将「频次最低且近 2 卷未再复发」的旧条退回冷档案。
+- **0 Token 本地词典下沉**：新增 `resources/local-cliches-template.json`；升级 `scripts/style_lint.ps1` 支持自动发现工作区 `ink-loom.cliches.local.json`（或显式 `-LocalClichesPath`）并合并扫描，让固定禁用词与机械口癖由脚本零 token 拦截。
+- **隐私隔离与全流程同步**：在 `.gitignore` 中忽略全部本地私有文件（`ink-loom.lessons.local.md`、`ink-loom.lessons-cases.local.md`、`ink-loom.cliches.local.json`），同步更新 `SKILL.md`、`references/longform-workflow.md`、`references/editorial-audit.md` 与各处 `README`。
+
 ## v0.4.0 (2026-12-22) — 时空硬账本、顺口度与全维度时空门禁、独立审校闭环与跨章回扫
 - **新增时空与状态硬账本模板**：新增 `resources/book-templates/05-timeline-state.md` 作为全书唯一真相源（SSOT），包含时间线与倒计时总表、地理距离与通行耗时基准表、关键道具/信物/交通工具流转表、角色物理状态与信息差防火墙四张硬表。
 - **升级 10 项自检清单**：`references/anti-ai-checklist.md` 从 8 项扩展为 10 项，补齐在场人物进出、距离尺度、时间线/耗时、伤势易容/道具消耗连续性、角色信息防火墙、汉语自然朗读顺口度（长定语拆解、主语/代词锚定、语域统一）与「顺口度优先于机械凑指标」铁律。
