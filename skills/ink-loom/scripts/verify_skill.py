@@ -333,6 +333,62 @@ def check_end_to_end() -> Tuple[bool, str]:
         if mod_res["dialogue_emotion_tag_stats"]["ratio"] < 0.30 or not mod_res["characterization_warnings"]:
             return False, f"Dialogue emotion-tag check failed: {mod_res['dialogue_emotion_tag_stats']} / {mod_res['characterization_warnings']}"
 
+        # 2c. Four-tier character loading: active important supporting cast (### A.) + volume-scoped cast isolation
+        vc_root = tmp / "vol_char_book"
+        (vc_root / "01-macro").mkdir(parents=True)
+        (vc_root / "02-meso").mkdir(parents=True)
+        vc_v1 = vc_root / "03-micro" / "chapters" / "vol01"
+        vc_v2 = vc_root / "03-micro" / "chapters" / "vol02"
+        vc_v1.mkdir(parents=True)
+        vc_v2.mkdir(parents=True)
+        (vc_root / "01-macro" / "characters.md").write_text(
+            "## 一、全书核心角色\n\n### 1. 陆云川（主角）\n- **外在锚点**：旧皮箱\n\n"
+            "## 二、重要配角卡（活跃期 · 跨卷或独占多章）\n\n"
+            "### A. 秦明远（重要配角 / vol01–vol02）\n- **外在锚点与职业滤镜**：掌柜算盘\n",
+            encoding="utf-8",
+        )
+        (vc_root / "02-meso" / "vol01-beats.md").write_text(
+            "# 第一卷细纲：风起\n\n"
+            "## 2. 本卷限定配角速写卡（仅活在本卷，不写入 01-macro）\n\n"
+            "- **沈知秋**（本卷限定配角 / 第 1–4 章）：\n"
+            "  - **锚点与职业滤镜**：旧账本\n"
+            "  - **独立小算盘**：补上亏空\n"
+            "  - **单点反差与底线**：客气 ↔ 护短\n"
+            "  - **本卷三拍微弧**：戒备 → 搭手 → 离开\n",
+            encoding="utf-8",
+        )
+        for idx in range(1, 5):
+            (vc_v1 / f"ch00{idx}.md").write_text(
+                f"# 第{idx}章 查账\n\n"
+                "沈知秋捏紧袖口，翻开账册。\n\n"
+                "秦明远也跟着捏紧袖口，盯着铜锁没动。\n\n"
+                + ("沈知丘抬头看了一眼门外。\n\n" if idx == 4 else ""),
+                encoding="utf-8",
+            )
+        (vc_v2 / "ch005.md").write_text(
+            "# 第5章 远行\n\n秦明远和陆云川商量行程，路过沈知丘旧铺。\n",
+            encoding="utf-8",
+        )
+        r = run_py("style_lint.py", ["--chapter", str(vc_v1 / "ch004.md"), "--json"])
+        if r.returncode != 0:
+            return False, f"style_lint.py vol01 cast test failed: {r.stderr}"
+        vc1_res = json.loads(r.stdout)
+        if vc1_res["characters_loaded"] != 3:
+            return False, f"Expected 3 chars loaded in vol01 (core + A. supporting + vol-scoped), got {vc1_res['characters_loaded']}"
+        if not any("沈知丘" in w and "沈知秋" in w for w in vc1_res["name_typo_warnings"]):
+            return False, f"Volume-scoped character typo not caught: {vc1_res['name_typo_warnings']}"
+        if not any(f.get("focus") == "actor" and f.get("actor_hits", 0) > 0 and "袖口" in f.get("phrase", "") for f in vc1_res["cross_chapter_fatigue"]):
+            return False, f"Volume-scoped actor proximity fatigue failed: {vc1_res['cross_chapter_fatigue']}"
+
+        r = run_py("style_lint.py", ["--chapter", str(vc_v2 / "ch005.md"), "--json"])
+        if r.returncode != 0:
+            return False, f"style_lint.py vol02 isolation test failed: {r.stderr}"
+        vc2_res = json.loads(r.stdout)
+        if vc2_res["characters_loaded"] != 2:
+            return False, f"Expected 2 chars loaded in vol02 (no vol01 cast leak), got {vc2_res['characters_loaded']}"
+        if any("沈知秋" in w for w in vc2_res["name_typo_warnings"]):
+            return False, f"vol01 cast leaked into vol02 typo radar: {vc2_res['name_typo_warnings']}"
+
         # 3. export_book.py (--list-templates, 3-layer txt, legacy flat txt, PDF AUTHOR_REQUIRED)
         r = run_py("export_book.py", ["--list-templates"])
         if r.returncode != 0 or "classic-book" not in r.stdout:

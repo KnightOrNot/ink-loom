@@ -12,8 +12,8 @@
    - **`02-meso/` 中观层**：内置 16 招叙事剪辑技法 + 5 大章末钩子，按卷拆分产出 `volNN-beats.md` 与时空硬账本 `timeline-state.md` → 确认后移交微观层。
    - **`03-micro/` 微观层**：最小集合加载当章细纲 + 硬账本 + 微观文风，完成 `chapters/volNN/chNNN.md` 起草、量化体检、10 项审校与精确跨层回写，并维护 `chapter-log.md`；每 3–5 章小周期回扫，每卷完结总复核。
 3. **双重去 AI 味、时空逻辑与独立审校闭环**
-   - 定量：`style_lint.py`（优先读取 `03-micro/metrics.json`，兼容旧版 `metrics.json`；自动合并可选本地 `ink-loom.cliches.local.json`），内置 AI 套话、标点闭合/半角混用/纯对话连击、角色错别字雷达（自动读 `01-macro/characters.md`）、500 字局部口癖雷达、**纯动态跨章刻画冷却雷达**、**通用对话情绪标签占比**与时空数字初筛（自动对照 `02-meso/timeline-state.md`）。
-   - 定性：`anti-ai-checklist.md` 十项精修准则 + `editorial-audit.md` 审校门禁（《审校核对简报》、独立只读审校子代理协议与本地热/冷分离实战经验库）。
+   - 定量：`style_lint.py`（优先读取 `03-micro/metrics.json`，兼容旧版 `metrics.json`；自动合并可选本地 `ink-loom.cliches.local.json`），内置 AI 套话、标点闭合/半角混用/纯对话连击、角色错别字雷达（自动合并读取 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名）、500 字局部口癖雷达、**纯动态跨章刻画冷却雷达**、**通用对话情绪标签占比**与时空数字初筛（自动对照 `02-meso/timeline-state.md`）。
+   - 定性：`anti-ai-checklist.md` 十项精修准则（含**四档角色生命周期分层**与**配角去工具人三问**）+ `editorial-audit.md` 审校门禁（《审校核对简报》、独立只读审校子代理协议、分卷角色活跃/归档迁移与本地热/冷分离实战经验库）。
 4. **多格式整本导出（Mode D）**
    - `export_book.py` 自动优先解析 `01-macro/bible.md` 与 `03-micro/chapters/volNN/chNNN.md`（100% 向后兼容旧版扁平 `00-bible.md` 与 `chapters/`）。
    - 默认导出 `.txt`（UTF-8 / UTF-8 BOM / GB18030）；显式指定 `--format pdf` 时调用本机 Edge/Chrome/Chromium 无头渲染成书（极简封面、超链接目录、分卷独立成页、宋体 + Times New Roman），内置 4 套带样例图模板。

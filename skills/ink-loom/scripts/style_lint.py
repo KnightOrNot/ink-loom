@@ -223,27 +223,75 @@ def _add_clean_name(target: Set[str], raw: str) -> None:
             target.add(cleaned)
 
 
-def extract_character_names(characters_md: Optional[Path]) -> Set[str]:
+CHARACTER_GENERICS = {
+    "核心角色", "重要配角", "活跃配角", "次要角色", "限定配角", "归档角色",
+    "主角", "配角", "角色名", "配角名", "姓名", "身份", "备注",
+}
+
+
+def find_volume_beats_file(book_dir: Optional[Path], chapter_path: Path) -> Optional[Path]:
+    """Locate the current volume's 02-meso/volNN-beats.md (or legacy 02-outline.md)."""
+    if book_dir is None:
+        return None
+    vol_name = chapter_path.parent.name
+    beats_candidates: List[str] = []
+    if re.match(r"^vol\d+", vol_name, re.IGNORECASE):
+        beats_candidates.append(f"02-meso/{vol_name.lower()}-beats.md")
+    beats_candidates.append("02-outline.md")
+    return find_book_file(book_dir, *beats_candidates)
+
+
+def _extract_names_from_text(text: str, allow_top_bullets: bool = False) -> Set[str]:
     names: Set[str] = set()
-    if characters_md is None:
-        return names
-    text = read_utf8(characters_md)
-    # Primary headings: ### 1. 宋不器（男主 / 旧名：陆长庚）
-    for m in re.finditer(r"(?m)^###\s+\d+\.\s*([^\r\n]+)", text):
+    # Headings: ### 1. 林青舟（主角 / 旧名：沈长河） | ### A. 秦明远（重要配角） | ### 角色名
+    for m in re.finditer(r"(?m)^###\s+(?:[A-Za-z0-9]+\.\s*)?([^\r\n]+)", text):
         header = m.group(1)
         main = re.split(r"[（(]", header, maxsplit=1)[0]
         _add_clean_name(names, main)
         for alias_m in re.finditer(r"(?:旧名|本名|化名|又名)[：:\s]*([\u4e00-\u9fff]{2,4})", header):
             names.add(alias_m.group(1))
-    # Table rows: | **老冯** | ...
+    # Table rows: | **老陈** | ...
     for m in re.finditer(r"(?m)^\|\s*\*\*([^*\r\n]+)\*\*\s*\|", text):
         cell = m.group(1)
         _add_clean_name(names, cell)
-        for pm in re.finditer(r"[（(](?:旧名|本名|化名)[：:\s]*([\u4e00-\u9fff]{2,4})[）)]", cell):
+        for pm in re.finditer(r"[（(](?:旧名|本名|化名|又名)[：:\s]*([\u4e00-\u9fff]{2,4})[）)]", cell):
             names.add(pm.group(1))
-    # Remove obvious generic role words
-    generics = {"核心角色", "次要角色", "主角", "配角", "角色名", "姓名", "身份", "备注"}
-    return {n for n in names if n not in generics}
+    # Top-level (unindented) bullets used in volNN-beats.md limited-supporting-cast cards:
+    # - **沈知秋**（本卷限定配角 / 第 1–4 章）：
+    if allow_top_bullets:
+        for m in re.finditer(r"(?m)^-\s+\*\*([^*\r\n]+)\*\*([^\r\n]*)", text):
+            raw_name, tail = m.group(1), m.group(2)
+            if re.match(r"^\s*[：:]", tail):
+                continue
+            _add_clean_name(names, raw_name)
+            for pm in re.finditer(r"[（(](?:旧名|本名|化名|又名)[：:\s]*([\u4e00-\u9fff]{2,4})[）)]", tail):
+                names.add(pm.group(1))
+    return {n for n in names if n not in CHARACTER_GENERICS}
+
+
+def extract_character_names(characters_md: Optional[Path]) -> Set[str]:
+    if characters_md is None:
+        return set()
+    return _extract_names_from_text(read_utf8(characters_md), allow_top_bullets=False)
+
+
+def extract_volume_character_names(beats_md: Optional[Path]) -> Set[str]:
+    """Extract volume-scoped supporting character names from `volNN-beats.md` limited-cast section."""
+    if beats_md is None:
+        return set()
+    lines = read_utf8(beats_md).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    in_cast_section = False
+    section_lines: List[str] = []
+    for line in lines:
+        s = line.strip()
+        if s.startswith("## "):
+            in_cast_section = any(k in s for k in ("限定配角", "本卷配角", "单元配角"))
+            continue
+        if in_cast_section:
+            section_lines.append(line)
+    if not section_lines:
+        return set()
+    return _extract_names_from_text("\n".join(section_lines), allow_top_bullets=True)
 
 
 def _add_cjk_ngrams(target: Set[str], text: str) -> None:
@@ -332,12 +380,7 @@ def extract_scene_whitelist(
                 _add_cjk_ngrams(whitelist, cols[0])
 
     # 3. Current volume beats (structural fields only — avoid filtering ordinary narrative adverbs/tics)
-    vol_name = chapter_path.parent.name
-    beats_candidates: List[str] = []
-    if re.match(r"^vol\d+", vol_name, re.IGNORECASE):
-        beats_candidates.append(f"02-meso/{vol_name.lower()}-beats.md")
-    beats_candidates.append("02-outline.md")
-    beats_path = find_book_file(book_dir, *beats_candidates)
+    beats_path = find_volume_beats_file(book_dir, chapter_path)
     if beats_path is not None:
         raw_beats = read_utf8(beats_path).replace("\r\n", "\n").replace("\r", "\n")
         for line in raw_beats.split("\n"):
@@ -1030,7 +1073,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     med_issues += p_med
 
     recent_files = find_recent_chapters(chapter_path, args.recent_chapters)
-    char_names = extract_character_names(characters_md)
+    beats_md = find_volume_beats_file(book_dir, chapter_path)
+    char_names = extract_character_names(characters_md) | extract_volume_character_names(beats_md)
     domain_terms = extract_domain_terms(book_dir, char_names)
     scene_whitelist = extract_scene_whitelist(book_dir, chapter_path, recent_files)
     rep_filter_terms = domain_terms | scene_whitelist

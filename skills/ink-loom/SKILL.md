@@ -71,14 +71,14 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 
 ### 模式 B：开新书 / 独立分层立项与排卷（Initialize Book）
 分两段独立执行，严禁混写：
-1. **阶段 1 — 宏观层立项与冻结**：阅读 [01-macro.md](./references/layers/01-macro.md)，从 `<skill_dir>/resources/book-templates/` 复制三层骨架至 `books/<book-name>/`，初始化 `03-micro/chapters/vol01/` 与 `export/`，填充并经用户确认冻结 **`01-macro/`**（[bible.md](./resources/book-templates/01-macro/bible.md)、[characters.md](./resources/book-templates/01-macro/characters.md)、[master-outline.md](./resources/book-templates/01-macro/master-outline.md)、[foreshadowing.md](./resources/book-templates/01-macro/foreshadowing.md)）。
-2. **阶段 2 — 中观层排卷与细纲**：阅读 [02-meso.md](./references/layers/02-meso.md)，只消费冻结后的 `01-macro/` 移交包，填充并确认 **`02-meso/`**（[vol01-beats.md](./resources/book-templates/02-meso/vol01-beats.md) 与 [timeline-state.md](./resources/book-templates/02-meso/timeline-state.md)）。
+1. **阶段 1 — 宏观层立项与冻结**：阅读 [01-macro.md](./references/layers/01-macro.md)，从 `<skill_dir>/resources/book-templates/` 复制三层骨架至 `books/<book-name>/`，初始化 `03-micro/chapters/vol01/` 与 `export/`，填充并经用户确认冻结 **`01-macro/`**（[bible.md](./resources/book-templates/01-macro/bible.md)、[characters.md](./resources/book-templates/01-macro/characters.md)（核心角色完整卡 + 活跃期重要配角中量级卡与防撞脸红线）、[master-outline.md](./resources/book-templates/01-macro/master-outline.md)、[foreshadowing.md](./resources/book-templates/01-macro/foreshadowing.md)）。
+2. **阶段 2 — 中观层排卷与细纲**：阅读 [02-meso.md](./references/layers/02-meso.md)，只消费冻结后的 `01-macro/` 移交包，填充并确认 **`02-meso/`**（[vol01-beats.md](./resources/book-templates/02-meso/vol01-beats.md)（含「本卷限定配角速写卡」与过场人物快写三元组）与 [timeline-state.md](./resources/book-templates/02-meso/timeline-state.md)）。
 
 ### 模式 C：微观层连载写作、审校与回写（Draft, Lint & Sync）
 严格按照 [03-micro.md](./references/layers/03-micro.md) 执行：
 1. 按最小上下文加载协议仅读取当章细纲（`02-meso/volNN-beats.md` 单章条目）、`02-meso/timeline-state.md`、宏观约束切片、`03-micro/chapter-log.md` 近 2–3 条 + 上章末尾 40–80 行、`<profile_dir>/03-micro/style-guide.md` + 1–2 个范例及热文件 `ink-loom.lessons.local.md`。
 2. 起草正文至 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
-3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动加载 `01-macro/characters.md`、`02-meso/timeline-state.md`、当前卷 `02-meso/volNN-beats.md` 及同卷前 3 章做错别字、标点闭合、局部口癖、**残差过滤与 `[人物]` 邻域加权的跨章冷却雷达（纯 `[INFO]`）**、**通用对话情绪标签占比**与时空锚点初筛）。
+3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章做错别字、标点闭合、局部口癖、**残差过滤与 `[人物]` 邻域加权的跨章冷却雷达（纯 `[INFO]`）**、**通用对话情绪标签占比**与时空锚点初筛）。
 4. 对照 [anti-ai-checklist.md](./references/anti-ai-checklist.md)（全 10 项）按 [editorial-audit.md](./references/editorial-audit.md) 完成定性润色与《审校核对简报》。
 5. 精确回写 [chapter-log.md](./resources/book-templates/03-micro/chapter-log.md)、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`，按需沉淀本地经验与 `knowledge/` 考据反哺。
 6. 每写满 3–5 章执行小周期回扫；每卷完结后完成分卷总复核并锁定基线，再切回 `02-meso.md` 开新卷。

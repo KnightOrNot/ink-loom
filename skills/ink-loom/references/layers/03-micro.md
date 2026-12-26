@@ -9,8 +9,8 @@
 ## 1. 最小上下文加载协议（严禁凭记忆裸写）
 
 每写第 N 章正文前，**仅按需加载以下最小集合**：
-1. **当章中观移交**：`books/<book>/02-meso/volNN-beats.md` 中的**当前第 N 章细纲条目**（已内含本章中观剪辑骨架，**不要**整库读取 `references/layers/02-meso.md`）；以及 `02-meso/timeline-state.md`（时间线、倒计时、地理耗时基准、道具流转、伤势易容与角色信息差防火墙）。
-2. **宏观约束切片**：`01-macro/bible.md` 中与本章相关的世界观硬规则/禁忌；`01-macro/characters.md` 中本章出场或被提及的角色卡；`01-macro/foreshadowing.md` 中状态为「未回收/推进中」的相关条目。
+1. **当章中观移交**：`books/<book>/02-meso/volNN-beats.md` 中的**当前第 N 章细纲条目**（已内含本章中观剪辑骨架，**不要**整库读取 `references/layers/02-meso.md`）；若本章有「本卷限定配角」出场，**仅顺带读取 `volNN-beats.md` 中该 1–2 位配角的速写卡**（仍严禁通读整卷其他章细纲）；以及 `02-meso/timeline-state.md`（时间线、倒计时、地理耗时基准、道具流转、伤势易容与角色信息差防火墙）。
+2. **宏观约束切片**：`01-macro/bible.md` 中与本章相关的世界观硬规则/禁忌；`01-macro/characters.md` 中本章出场或被提及的核心角色与活跃重要配角卡；`01-macro/foreshadowing.md` 中状态为「未回收/推进中」的相关条目。
 3. **连续性层**：`03-micro/chapter-log.md` 的最近 2–3 章摘要（含近 2–3 章的**中观技法 & 章末钩子**防腻核对）；以及上一章 `03-micro/chapters/volNN/ch(N-1).md` 的**末尾 40–80 行**（跨卷时读取上一卷末章；旧工程扁平 `chapters/ch(N-1).md` 同样兼容；上一章中段的伤势/道具变更须对照 `02-meso/timeline-state.md` 核实）。
 4. **微观文风与范例层**：`<profile_dir>/03-micro/style-guide.md`（按 `01-macro/bible.md` 绑定路径读取），以及按本章最吃重的 1–2 个场景从 `<profile_dir>/03-micro/examples/` 读取对应技法范例（如 `dialogue.md`、`action-pacing.md`）。
 5. **个人实战经验热文件（恒定低 Token）**：若工作区根目录存在 `ink-loom.lessons.local.md`，**仅读取该文件**并按 `[通用]` + 当前书题材标签过滤生效，**严禁通读冷档案 `ink-loom.lessons-cases.local.md`**。
@@ -24,8 +24,8 @@
 
 ## 2. 正文起草 → 量化体检 → 独立审校闭环
 
-1. **起草**：按当章细纲（含 `[人物显影点]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。起草时对照 `01-macro/characters.md` 的「情绪五态反应谱」与「分卷关系温度表」，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具），避免靠机械重复动作或情绪副词标签凑字数。
-2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动加载 `01-macro/characters.md`、`02-meso/timeline-state.md`、当前卷 `02-meso/volNN-beats.md` 及同卷前 3 章执行标点闭合、角色错别字、局部口癖、**残差过滤与 `[人物]` 加权的跨章冷却雷达（纯 `[INFO]` 提示）**、**通用对话情绪标签占比**与时空锚点初筛，0 token 消耗）：
+1. **起草**：按当章细纲（含 `[人物显影点]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。起草时对照 `01-macro/characters.md` 核心角色的「情绪五态反应谱」「分卷关系温度表」与活跃重要配角的「顺风↔破防两态 / 非主角切面」，结合本卷限定配角的「独立小算盘 / 职业滤镜」与过场人物快写三元组，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具），避免靠机械重复动作或情绪副词标签凑字数。
+2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 的本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章执行标点闭合、角色错别字、局部口癖、**残差过滤与 `[人物]` 加权的跨章冷却雷达（纯 `[INFO]` 提示）**、**通用对话情绪标签占比**与时空锚点初筛，0 token 消耗）：
    ```bash
    python "<skill_dir>/scripts/style_lint.py" \
      --chapter "books/<book-name>/03-micro/chapters/volNN/chNNN.md" \
@@ -55,7 +55,7 @@
 
 按 [editorial-audit.md](../editorial-audit.md) 第 4 节执行：
 - **小周期回扫（每写满 3–5 章）**：拉通核对近 3–5 章时间递进、倒计时、路程耗时、伤势恢复期、道具归属与信息差边界。
-- **分卷总复核（每卷完结后、开新卷前必做）**：整卷拉通校验日历表、地理基准、全角色生死/退场去向、伏笔账目与跨章语感顺口度，整理热/冷经验库并按需下沉固定词至 `ink-loom.cliches.local.json`，锁定卷末 `02-meso/timeline-state.md` 基线后再切回 [02-meso.md](./02-meso.md) 开启下一卷。
+- **分卷总复核（每卷完结后、开新卷前必做）**：整卷拉通校验日历表、地理基准、全角色生死/退场去向（执行**角色生命周期迁移**：已故/退场/长休眠重要配角折叠为 1 行迁入 `01-macro/characters.md` 索引表；写活需返场的本卷限定配角晋升至活跃重要配角区）、伏笔账目与跨章语感顺口度，整理热/冷经验库并按需下沉固定词至 `ink-loom.cliches.local.json`，锁定卷末 `02-meso/timeline-state.md` 基线后再切回 [02-meso.md](./02-meso.md) 开启下一卷。
 
 ---
 
