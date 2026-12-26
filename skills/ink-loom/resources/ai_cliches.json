@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "Chinese LLM novel-writing cliches and structural tics for style_lint.ps1",
+  "description": "Chinese LLM novel-writing cliches and structural tics for style_lint.py",
   "categories": [
     {
       "category": "micro_expression_cliche",

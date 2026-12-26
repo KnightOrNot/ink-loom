@@ -1,6 +1,6 @@
 # 核心风格档案模板 (`style-guide.md`)
 
-> 本文件只定义**跨题材可复用**的核心叙事风格与语言技法。题材套路与爽点结构请置于同目录下的 `genre-module.md`。
+> 本文件只定义**跨题材可复用**的微观叙事风格与语言技法。题材套路与爽点结构请置于 `01-macro/genre-module.md`；卷章剪辑与结构偏好请置于 `02-meso/narrative-craft.md`。
 
 - **档案名称**：`<profile-name>`
 - **参考语料来源**：`<book titles / source notes>`

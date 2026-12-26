@@ -1,8 +1,8 @@
 # 场景技法范例规范 (`examples/`)
 
 为确保 Skill 本体与个人审美资产解耦：
-- **用户个人提炼的风格范例**存放于工作区 **`profiles/<profile-name>/examples/`**；
-- **Skill 内置通用示例范例**存放于 **`references/presets/<preset-name>/examples/`**。
+- **用户个人提炼的风格范例**存放于工作区 **`profiles/<profile-name>/03-micro/examples/`**；
+- **Skill 内置通用示例范例**存放于 **`references/presets/<preset-name>/03-micro/examples/`**。
 
 ## 推荐目录结构
 

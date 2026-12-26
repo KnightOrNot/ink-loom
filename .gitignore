@@ -3,6 +3,7 @@ ink-loom.local.json
 ink-loom.lessons.local.md
 ink-loom.lessons-cases.local.md
 ink-loom.cliches.local.json
+ink-loom.craft.local.md
 knowledge/
 corpus/*.txt
 corpus/*.epub
@@ -15,3 +16,7 @@ books/*/export/*.pdf
 **/tmp/
 **/.DS_Store
 Thumbs.db
+
+# Python bytecode
+__pycache__/
+*.py[cod]

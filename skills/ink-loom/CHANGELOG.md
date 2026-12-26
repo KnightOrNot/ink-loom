@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.6.0 (2026-12-26) — 三层物理同构重构（`01-macro/` · `02-meso/` · `03-micro/`）、单向移交契约与中观技法库
+- **三层物理同构重构**：将 **Skill 内部文档与模板**、**风格档案（`profiles/<name>/`）** 与 **小说工程（`books/<book>/`）** 全部重构为严格同构的 `01-macro/`（宏观层）、`02-meso/`（中观层）、`03-micro/`（微观层）目录：
+  - 新增三份独立层级 SOP：`references/layers/01-macro.md`、`references/layers/02-meso.md`（合并原中观技法库 16 招 + 5 大章末钩子库）、`references/layers/03-micro.md`（起草/体检/审校/精确回写/周期回扫），移除旧扁平 `references/longform-workflow.md` 与 `references/narrative-craft.md`。
+  - 确立层间**单向移交契约与最小加载隔离**：宏观层冻结 `01-macro/` 移交包 → 中观层只读消费并产出按卷拆分的 `02-meso/volNN-beats.md` + `timeline-state.md` → 微观层只读当章细纲与硬账本，写后精确跨层回写。
+  - 重组 `resources/book-templates/` 为 `01-macro/{bible,characters,master-outline,foreshadowing}.md`、`02-meso/{vol01-beats,timeline-state}.md`、`03-micro/chapter-log.md`。
+  - 重组 `references/styles/_template/` 与 `references/presets/balanced-literary/` 为 `01-macro/genre-module.md`、`02-meso/narrative-craft.md`、`03-micro/{style-guide.md, metrics.json, examples/}`。
+- **Python 3 跨平台迁移（零第三方依赖）**：将全部 4 个核心脚本从 `.ps1` 迁至纯 Python 3.9+ 标准库（`analyze_corpus.py`、`style_lint.py`、`export_book.py`、`scan_knowledge.py`），原生 UTF-8 中文源码告别 `\uXXXX` 转义，支持 Windows / macOS / Linux 全平台与自动 Chromium/Edge/Chrome 发现；移除旧 `.ps1` 文件。
+- **增强 4 项 0-Token 静态体检（`style_lint.py`）**：
+  - **标点闭合与排版硬检**：成对中文引号/书名号/括号平衡、混用半角标点检测、连续 6+ 段无动作锚点纯对话警告；
+  - **角色错别字/近形串名雷达**：自动推导并读取 `01-macro/characters.md`，检测 3 字角色规范名的近形误写；
+  - **局部口癖雷达**：500 字滑动窗口动态检测 2–4 字高频复现短语（自动排除角色名、专有名词与停用词）；
+  - **时间与距离数字初筛**：自动对照 `02-meso/timeline-state.md` 标注 `[已入账]` / `[新出现·待核对]`。
+- **一键自检脚本与 GitHub Actions CI**：新增 `scripts/verify_skill.py`（编译、JSON Schema、Markdown 断链、过期引用与全链路端到端回归测试）与 `.github/workflows/ci.yml`（`ubuntu-latest` + `windows-latest` 双平台矩阵）。
+- **脚本向后兼容升级**：
+  - `scripts/export_book.py` 优先解析 `01-macro/bible.md` 与 `03-micro/chapters/`，同时 100% 回退兼容旧版扁平 `00-bible.md` 与 `chapters/`。
+  - `scripts/style_lint.py` 传入 `--profile-dir` 时优先解析 `03-micro/metrics.json`，同时回退兼容旧版扁平 `metrics.json`。
+- **支持可选本地私藏中观技法 & 全文档同步**：支持工作区可选私有 `ink-loom.craft.local.md`（已 `.gitignore`），规定强剪辑招式连续 3 章不重样、章末钩子连续 2 章不重样；同步更新 `SKILL.md`、`style-extraction.md`、`editorial-audit.md`、`anti-ai-checklist.md`、`knowledge-extraction.md`、`examples/README.md`、`resources/pdf-templates/README.md` 及各处 `README`。
+
 ## v0.5.1 (2026-12-26) — 知识库四大扩张体系与增量差集扫描
 - **脚本支持增量差集扫描**：`scripts/scan_knowledge.ps1` 新增 `-KnowledgeDir` 与 `-NewOnly` 参数，自动索引已有 `knowledge/01`–`07` 的词条标题与加粗谱系成员名，按 `[NEW]` / `[EXISTS]` 分类输出（JSON 同步返回 `new_count`、`existing_count`、`new_terms`、`existing_terms`），保持纯 ASCII 与无 `-KnowledgeDir` 时的完全向后兼容。
 - **成文化四大扩张路径**：在 `references/knowledge-extraction.md`、`SKILL.md` 与 `references/longform-workflow.md`（Phase 5 第 6 步）正式确立：① 新语料增量差集扩张；② 基于已有词条的谱系拓展（1 句/成员精简法）；③ 分批将 `[待进一步联网深考]` 升级为 `[已联网考据]`；④ 写作中临时考据顺手反哺入库。

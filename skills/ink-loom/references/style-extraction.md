@@ -8,19 +8,19 @@
 
 在工作区根目录执行（将抽样临时包输出到会话 scratch 目录，不要污染 `corpus/`、`profiles/` 或 `books/`）：
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/analyze_corpus.ps1" `
-  -InputPath "corpus" `
-  -OutputJson "<scratch_dir>/corpus_metrics.json" `
-  -SamplesDir "<scratch_dir>/samples" `
-  -SampleChars 3500
+```bash
+python "<skill_dir>/scripts/analyze_corpus.py" \
+  --input-path "corpus" \
+  --output-json "<scratch_dir>/corpus_metrics.json" \
+  --samples-dir "<scratch_dir>/samples" \
+  --sample-chars 3500
 ```
 
 脚本会自动识别 BOM / UTF-8 / UTF-16 / GBK / GB18030 编码，计算：
 - 总章节数、有效字符数、段落/句长分布（min / p25 / median / p75 / p90 / mean）
 - 短句占比（≤12字）、长句占比（≥35字）、短段占比（≤30字）、长段占比（≥120字）
 - 对话字符占比、含对话段落占比、每千字标点密度
-- 为 `style_lint.ps1` 生成 `recommended_targets` 量化区间
+- 为 `style_lint.py` 生成 `recommended_targets` 量化区间
 - 为每本 `.txt` 生成一份分层抽样包（开篇、20%、50%、对话密度最高窗口、80%）。
 
 ## 第二步：多书风格一致性判断
@@ -41,16 +41,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/analyze
 6. **情绪张力、留白与反转手法**：冲突蓄势方式、高潮落点是爆发还是冷处理、哪些东西刻意不写透。
 7. **章节开篇与章末钩子**：入戏速度（先景/先事/先对话）、章末常见的悬念或情绪余韵形式。
 
-## 第四步：解耦落盘（核心风格层 vs 可选题材层）
+## 第四步：三层物理同构落盘（宏观题材 / 中观叙事 / 微观文风）
 
-在工作区 **`profiles/<profile-name>/`** 下创建自包含风格目录：
-1. `metrics.json`：按 `<skill_dir>/references/styles/_template/metrics.json` 精简保留 `profile`、`source_books` 与核定后的 `recommended_targets` 量化目标区间（或直接复制 `corpus_metrics.json`，`style_lint.ps1` 仅读取其中的 `recommended_targets` 字段）。
-2. `style-guide.md`（**核心风格层**，参考 `<skill_dir>/references/styles/_template/style-guide.md`）：只写**跨题材可复用**的叙事技法、语言律动、禁忌与句式偏好，剔除特定世界观/金手指/职业背景。
-3. `genre-module.md`（**可选题材层**，参考 `<skill_dir>/references/styles/_template/genre-module.md`）：单独收纳参考文本中体现出的题材惯例、爽点循环、冲突模板与世界观展开节奏。未来写其他题材时可关闭或替换本文件。
+在工作区 **`profiles/<profile-name>/`** 下创建自包含三层目录（与 `<skill_dir>/references/styles/_template/` 严格同构）：
+1. `01-macro/genre-module.md`（**宏观题材层，可选**，参考 `styles/_template/01-macro/genre-module.md`）：单独收纳题材惯例、爽点循环、冲突模板与世界观展开节奏。未来写其他题材时可关闭或跨档案混搭替换。
+2. `02-meso/narrative-craft.md`（**中观叙事层，可选**，参考 `styles/_template/02-meso/narrative-craft.md`）：单独收纳从抽样文本中提炼出的**卷/章/场次剪辑与结构手法**（如临界硬切、结果前置+逆推补因、详略省略习惯、双线切镜偏好），严格去剧情化。
+3. `03-micro/metrics.json`（**微观量化基准**）：按 `<skill_dir>/references/styles/_template/03-micro/metrics.json` 精简保留 `profile`、`source_books` 与核定后的 `recommended_targets` 量化目标区间（`style_lint.py` 自动优先读取 `03-micro/metrics.json`）。
+4. `03-micro/style-guide.md`（**微观文风层**，参考 `styles/_template/03-micro/style-guide.md`）：只写**跨题材可复用**的造句韵律、句段节奏、感官白描、对话潜台词与禁忌。
 
 ## 第五步：提炼按场景分类的技法范例
 
-在工作区 **`profiles/<profile-name>/examples/`** 下按场景建立 4 类精选范例（每类 1–2 段**100% 原创**短示范，总字数精简以便写前按需加载）：
+在工作区 **`profiles/<profile-name>/03-micro/examples/`** 下按场景建立 4 类精选范例（每类 1–2 段**100% 原创**短示范，总字数精简以便写前按需加载）：
 - `dialogue.md`（高张力/潜台词对话）
 - `atmosphere.md`（环境氛围与感官白描）
 - `action-pacing.md`（动作/冲突/节奏加速段落）
@@ -64,4 +65,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/analyze
 1. **同题材片段**：验证还原度与韵味。
 2. **跨题材片段**（如用相同核心文风写另一题材场景）：验证核心风格层与题材模块成功解耦。
 
-两段试写均须先通过 `style_lint.ps1`（传 `-ProfileDir "profiles/<profile-name>"`）检查并达到 `PASS`，再呈现给用户微调偏差。
+两段试写均须先通过 `style_lint.py`（传 `--profile-dir "profiles/<profile-name>"`）检查并达到 `PASS`，再呈现给用户微调偏差。

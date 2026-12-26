@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""One-click self-check and end-to-end regression suite for the ink-loom Skill repository.
+
+Zero third-party dependencies (Python 3.9+ standard library only).
+Checks:
+  1. All scripts/*.py compile cleanly via py_compile and no leftover *.ps1 scripts exist.
+  2. All *.json files parse cleanly and key resource files contain required top-level fields.
+  3. All Markdown relative links inside the repository resolve to existing paths (BrokenLinks == 0).
+  4. Active Markdown docs contain no stale .ps1 invocations or deleted flat-layout paths.
+  5. End-to-end regression smoke tests in a temporary directory for:
+     - analyze_corpus.py (UTF-8 + GB18030 dual-encoding + sample packs)
+     - style_lint.py (3-layer + legacy profile, AI cliches, local cliches, punctuation balance,
+       half-width leakage, unanchored dialogue, character name typo radar, local repetition radar,
+       timeline anchor pre-check, clean chapter PASS)
+     - export_book.py (--list-templates, 3-layer multi-volume .txt, legacy flat .txt, PDF AUTHOR_REQUIRED exit 2)
+     - scan_knowledge.py (baseline scan + --knowledge-dir + --new-only diffing)
+"""
+
+from __future__ import annotations
+
+import json
+import py_compile
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import List, Tuple
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+SKILL_DIR = SCRIPT_DIR.parent
+REPO_ROOT = SKILL_DIR.parent.parent  # .agents/ or repo root ink-loom/
+
+LINK_RE = re.compile(r"\]\(([^)#]+)(?:#[^)]*)?\)")
+STALE_PATH_RE = re.compile(
+    r"longform-workflow\.md|references/narrative-craft\.md|01-characters\.md|02-outline\.md"
+    r"|03-foreshadowing\.md|04-chapter-log\.md|05-timeline-state\.md"
+    r"|(?:analyze_corpus|style_lint|export_book|scan_knowledge)\.ps1"
+)
+
+
+def run_py(script_name: str, args: List[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
+    cmd = [sys.executable, str(SCRIPT_DIR / script_name), *args]
+    return subprocess.run(
+        cmd,
+        cwd=str(cwd) if cwd else None,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+    )
+
+
+def check_scripts() -> Tuple[bool, str]:
+    py_files = sorted(SCRIPT_DIR.glob("*.py"))
+    ps1_files = sorted(SCRIPT_DIR.glob("*.ps1"))
+    if not py_files:
+        return False, "No .py scripts found in scripts/"
+    if ps1_files:
+        return False, f"Unexpected leftover .ps1 scripts: {[p.name for p in ps1_files]}"
+    for pf in py_files:
+        try:
+            py_compile.compile(str(pf), doraise=True)
+        except py_compile.PyCompileError as exc:
+            return False, f"Compile error in {pf.name}: {exc}"
+    return True, f"Compiled {len(py_files)} Python scripts; 0 leftover .ps1 files"
+
+
+def check_jsons() -> Tuple[bool, str]:
+    json_files = sorted(
+        p for p in REPO_ROOT.rglob("*.json") if ".git" not in p.parts
+    )
+    if not json_files:
+        return False, "No .json files found"
+    for jf in json_files:
+        try:
+            data = json.loads(jf.read_text(encoding="utf-8-sig"))
+        except Exception as exc:
+            return False, f"Invalid JSON {jf}: {exc}"
+        if jf.name in ("ai_cliches.json", "knowledge_seeds.json", "local-cliches-template.json"):
+            if not isinstance(data.get("categories"), list):
+                return False, f"Missing 'categories' list in {jf}"
+        elif jf.name == "metrics.json":
+            if not isinstance(data.get("recommended_targets"), dict):
+                return False, f"Missing 'recommended_targets' dict in {jf}"
+    return True, f"Validated {len(json_files)} JSON files"
+
+
+def check_markdown_links() -> Tuple[bool, str]:
+    md_files = sorted(
+        p for p in REPO_ROOT.rglob("*.md") if ".git" not in p.parts
+    )
+    broken: List[str] = []
+    for mf in md_files:
+        text = mf.read_text(encoding="utf-8-sig")
+        for m in LINK_RE.finditer(text):
+            target = m.group(1).strip()
+            if not target or target.startswith(("http://", "https://", "mailto:", "file:")):
+                continue
+            if "<" in target or ">" in target:
+                continue
+            resolved = (mf.parent / target).resolve()
+            if not resolved.exists():
+                broken.append(f"{mf.relative_to(REPO_ROOT)} -> {target}")
+    if broken:
+        return False, f"Broken links ({len(broken)}):\n  " + "\n  ".join(broken)
+    return True, f"Checked {len(md_files)} Markdown files; BrokenLinks=0"
+
+
+def check_stale_refs() -> Tuple[bool, str]:
+    md_files = sorted(
+        p
+        for p in REPO_ROOT.rglob("*.md")
+        if ".git" not in p.parts and p.name != "CHANGELOG.md"
+    )
+    hits: List[str] = []
+    for mf in md_files:
+        for idx, line in enumerate(mf.read_text(encoding="utf-8-sig").splitlines(), start=1):
+            if STALE_PATH_RE.search(line):
+                hits.append(f"{mf.relative_to(REPO_ROOT)}:{idx}: {line.strip()}")
+    if hits:
+        return False, f"Stale references ({len(hits)}):\n  " + "\n  ".join(hits)
+    return True, f"Scanned {len(md_files)} active Markdown files; StaleRefs=0"
+
+
+def check_end_to_end() -> Tuple[bool, str]:
+    with tempfile.TemporaryDirectory(prefix="ink-loom-verify-") as tmp_dir:
+        tmp = Path(tmp_dir)
+
+        # 1. analyze_corpus.py (UTF-8 + GB18030)
+        corpus_dir = tmp / "corpus"
+        corpus_dir.mkdir()
+        sample_novel = (
+            "第一章 寒雨\n\n"
+            "夜雨敲打着破旧的木窗。他坐在桌边没说话。\n\n"
+            "“你终于来了。”她说，“等你好久了。”\n\n"
+            "炉火啪地响了一声。屋里又安静下来。\n\n"
+            "第二章 归途\n\n"
+            "天亮时雪停了。山道上留着一行极浅的脚印。\n\n"
+            "“走吧。”他提起灯笼，“再晚就赶不上渡船了。”\n"
+        )
+        (corpus_dir / "utf8_sample.txt").write_text(sample_novel, encoding="utf-8")
+        (corpus_dir / "gb_sample.txt").write_bytes(sample_novel.encode("gb18030"))
+        out_json = tmp / "metrics_out.json"
+        samples_dir = tmp / "samples"
+        r = run_py(
+            "analyze_corpus.py",
+            ["--input-path", str(corpus_dir), "--output-json", str(out_json), "--samples-dir", str(samples_dir), "--sample-chars", "200"],
+        )
+        if r.returncode != 0 or not out_json.is_file():
+            return False, f"analyze_corpus.py failed: rc={r.returncode} stderr={r.stderr}"
+        m_data = json.loads(out_json.read_text(encoding="utf-8"))
+        if len(m_data.get("books", [])) != 2 or not (samples_dir / "utf8_sample_samples.md").is_file():
+            return False, "analyze_corpus.py output missing books or sample pack"
+
+        # 2. style_lint.py (3-layer book + enhanced checks + clean PASS + legacy profile)
+        book_3l = tmp / "book3l"
+        (book_3l / "01-macro").mkdir(parents=True)
+        (book_3l / "02-meso").mkdir(parents=True)
+        (book_3l / "03-micro" / "chapters" / "vol01").mkdir(parents=True)
+        (book_3l / "03-micro" / "chapters" / "vol02").mkdir(parents=True)
+        (book_3l / "01-macro" / "bible.md").write_text("# 《测试书名》设定集\n", encoding="utf-8")
+        (book_3l / "01-macro" / "characters.md").write_text(
+            "### 1. 谢明璇（女主）\n\n### 2. 宋不器（旧名：陆长庚）\n\n| **陈青梧** | 寒门 |\n",
+            encoding="utf-8",
+        )
+        (book_3l / "02-meso" / "timeline-state.md").write_text(
+            "| ch001 | 十月十八 | 剩 13 日 | 北境 | 夜 | 三百里 |\n",
+            encoding="utf-8",
+        )
+
+        # Clean chapter -> PASS with preset metrics
+        clean_ch = book_3l / "03-micro" / "chapters" / "vol01" / "ch001.md"
+        clean_ch.write_text(
+            "---\nchapter: 1\ntitle: 雨夜\nvolume: 第一卷\n---\n\n"
+            "# 第一章 雨夜\n\n"
+            "十月十八的雨下得很密。\n\n"
+            "宋不器坐在檐下擦铜印。\n\n"
+            "“三百里外传来消息了。”谢明璇跨过门槛。\n\n"
+            "“嗯。”他停了手。\n\n"
+            "灯影晃动。茶汤凉透。\n\n"
+            "“冬朔前剩 13 日。”她把信压在案上，“你不打算走？”\n\n"
+            "“走去哪儿？”宋不器抬眼，“雨还没停。”\n",
+            encoding="utf-8",
+        )
+        preset_dir = SKILL_DIR / "references" / "presets" / "balanced-literary"
+        r = run_py("style_lint.py", ["--chapter", str(clean_ch), "--profile-dir", str(preset_dir), "--json"])
+        if r.returncode != 0:
+            return False, f"style_lint.py clean chapter failed: rc={r.returncode} stderr={r.stderr}"
+        clean_res = json.loads(r.stdout)
+        if clean_res["high_issues"] != 0 or clean_res["characters_loaded"] < 3 or not clean_res["timeline_loaded"]:
+            return False, f"style_lint.py clean check unexpected: {clean_res}"
+        statuses = {a["value"]: a["status"] for a in clean_res["timeline_anchors"]}
+        if statuses.get("十月十八") != "logged" or statuses.get("三百里") != "logged":
+            return False, f"style_lint.py timeline ledger check failed: {statuses}"
+
+        # Buggy chapter -> trigger cliches + unclosed quote + half-width punct + typo + repetition + new date
+        bad_ch = book_3l / "03-micro" / "chapters" / "vol02" / "ch002.md"
+        bad_ch.write_text(
+            "---\nchapter: 2\ntitle: 破绽\nvolume: 第二卷\n---\n\n"
+            "# 第二章 破绽\n\n"
+            "十一月初五，他嘴角勾起一抹弧度，心里五味杂陈。\n\n"
+            "“门外有人。\n\n"
+            "谢明旋走过来,冷声道：这盏青铜古灯很沉，这盏青铜古灯很冷，这盏青铜古灯很旧，这盏青铜古灯很亮，这盏青铜古灯很怪。\n\n"
+            "他心里明白。\n\n"
+            "屋檐外的秋雨淅淅沥沥下了很久，远处的石桥隐没在浓白水雾里，廊下挂着的油纸灯笼被山风吹得来回摇晃，发出轻微的竹骨摩擦声。\n\n"
+            + ("“嗯。”\n\n" * 6),
+            encoding="utf-8",
+        )
+        local_cliches = tmp / "local_cliches.json"
+        local_cliches.write_text(
+            json.dumps(
+                {
+                    "categories": [
+                        {
+                            "category": "local_test",
+                            "label": "Local Test",
+                            "severity": "HIGH",
+                            "max_allowed": 0,
+                            "hint": "test",
+                            "patterns": ["心里明白"],
+                        }
+                    ]
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        r = run_py(
+            "style_lint.py",
+            ["--chapter", str(bad_ch), "--profile-dir", str(preset_dir), "--local-cliches", str(local_cliches), "--json"],
+        )
+        if r.returncode != 0:
+            return False, f"style_lint.py bad chapter failed: rc={r.returncode} stderr={r.stderr}"
+        bad_res = json.loads(r.stdout)
+        if bad_res["verdict"] != "NEEDS_REVISION":
+            return False, f"Expected NEEDS_REVISION for bad chapter, got {bad_res['verdict']}"
+        if not any(h["category"] == "local_test" for h in bad_res["cliche_hits"]):
+            return False, "local_cliches merge did not trigger"
+        if not any("Unclosed 双引号" in w for w in bad_res["punctuation_warnings"]):
+            return False, f"Unclosed quote not caught: {bad_res['punctuation_warnings']}"
+        if not any("Half-width punctuation" in w for w in bad_res["punctuation_warnings"]):
+            return False, f"Half-width punctuation not caught: {bad_res['punctuation_warnings']}"
+        if not any("consecutive pure dialogue" in w for w in bad_res["punctuation_warnings"]):
+            return False, f"Pure dialogue run not caught: {bad_res['punctuation_warnings']}"
+        if not any("谢明旋" in w and "谢明璇" in w for w in bad_res["name_typo_warnings"]):
+            return False, f"Character typo not caught: {bad_res['name_typo_warnings']}"
+        if not any("青铜古灯" in w for w in bad_res["local_repetition_warnings"]):
+            return False, f"Local repetition not caught: {bad_res['local_repetition_warnings']}"
+        if not any(a["value"] == "十一月初五" and a["status"] == "new" for a in bad_res["timeline_anchors"]):
+            return False, f"New timeline anchor not flagged: {bad_res['timeline_anchors']}"
+
+        # Legacy flat profile metrics.json check
+        legacy_prof = tmp / "legacy_prof"
+        legacy_prof.mkdir()
+        (legacy_prof / "metrics.json").write_text(
+            (preset_dir / "03-micro" / "metrics.json").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        r = run_py("style_lint.py", ["--chapter", str(clean_ch), "--profile-dir", str(legacy_prof), "--json"])
+        if r.returncode != 0:
+            return False, f"Legacy profile metrics.json fallback failed: {r.stderr}"
+
+        # 3. export_book.py (--list-templates, 3-layer txt, legacy flat txt, PDF AUTHOR_REQUIRED)
+        r = run_py("export_book.py", ["--list-templates"])
+        if r.returncode != 0 or "classic-book" not in r.stdout:
+            return False, f"export_book.py --list-templates failed: {r.stderr}"
+
+        out_txt = tmp / "book3l.txt"
+        r = run_py("export_book.py", ["--book-dir", str(book_3l), "--output", str(out_txt)])
+        if r.returncode != 0 or "Chapters: 2" not in r.stdout or not out_txt.is_file():
+            return False, f"export_book.py 3-layer txt failed: rc={r.returncode} out={r.stdout} err={r.stderr}"
+
+        legacy_book = tmp / "legacy_book"
+        (legacy_book / "chapters").mkdir(parents=True)
+        (legacy_book / "00-bible.md").write_text("# 《旧工程测试》\n", encoding="utf-8")
+        (legacy_book / "chapters" / "ch001.md").write_text("# 第一章 旧版\n\n正文内容。\n", encoding="utf-8")
+        out_leg_txt = tmp / "legacy.txt"
+        r = run_py("export_book.py", ["--book-dir", str(legacy_book), "--output", str(out_leg_txt)])
+        if r.returncode != 0 or "Chapters: 1" not in r.stdout:
+            return False, f"export_book.py legacy flat failed: {r.stdout} {r.stderr}"
+
+        # PDF missing author config should exit 2 with AUTHOR_REQUIRED
+        r = run_py(
+            "export_book.py",
+            [
+                "--book-dir",
+                str(book_3l),
+                "--format",
+                "pdf",
+                "--author-config",
+                str(tmp / "nonexistent_local.json"),
+                "--output",
+                str(tmp / "test.pdf"),
+            ],
+        )
+        if r.returncode != 2 or "AUTHOR_REQUIRED" not in (r.stderr + r.stdout):
+            return False, f"export_book.py AUTHOR_REQUIRED check failed: rc={r.returncode} err={r.stderr}"
+
+        # 4. scan_knowledge.py (baseline + diff)
+        k_corpus = tmp / "k_corpus.txt"
+        k_corpus.write_text("饕餮 饕餮 饕餮 狻猊 狻猊 九婴 九婴", encoding="utf-8")
+        k_dir = tmp / "knowledge"
+        k_dir.mkdir()
+        (k_dir / "02-beasts-lore.md").write_text("## 饕餮 [已联网考据]\n", encoding="utf-8")
+        r = run_py(
+            "scan_knowledge.py",
+            ["--corpus", str(k_corpus), "--knowledge-dir", str(k_dir), "--new-only", "--min-count", "2", "--json"],
+        )
+        if r.returncode != 0:
+            return False, f"scan_knowledge.py failed: {r.stderr}"
+        k_res = json.loads(r.stdout)
+        all_new = {t["term"] for c in k_res["categories"] for t in c.get("new_terms", [])}
+        all_existing = {t["term"] for c in k_res["categories"] for t in c.get("existing_terms", [])}
+        if "饕餮" not in all_existing or "狻猊" not in all_new or "九婴" not in all_new:
+            return False, f"scan_knowledge.py diff mismatch: new={all_new} existing={all_existing}"
+
+    return True, "All 4 scripts passed end-to-end regression tests (including 4 new lint checks & legacy compatibility)"
+
+
+def main() -> int:
+    checks = [
+        ("1. Python scripts compile & no .ps1 leftovers", check_scripts),
+        ("2. JSON syntax & schema validation", check_jsons),
+        ("3. Markdown relative link integrity", check_markdown_links),
+        ("4. Active doc stale path scan", check_stale_refs),
+        ("5. End-to-end functional & regression suite", check_end_to_end),
+    ]
+    failed = 0
+    print(f"=== ink-loom Skill Verification ({REPO_ROOT}) ===")
+    for label, fn in checks:
+        ok, msg = fn()
+        status = "PASS" if ok else "FAIL"
+        print(f"[{status}] {label}: {msg}")
+        if not ok:
+            failed += 1
+    if failed:
+        print(f"\nVERDICT: FAIL ({failed}/{len(checks)} checks failed)")
+        return 1
+    print(f"\nVERDICT: ALL PASS ({len(checks)}/{len(checks)} checks passed)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

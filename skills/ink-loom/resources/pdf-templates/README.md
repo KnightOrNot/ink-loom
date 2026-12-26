@@ -1,6 +1,6 @@
 # PDF 导出模板库 (`resources/pdf-templates/`)
 
-`export_book.ps1` 默认导出 `.txt` 格式；当显式指定 `-Format pdf` 时，可通过 `-PdfTemplate <模板名>` 选择以下内置排版模板，或在工作区 `templates/pdf/<模板名>/` 中自定义个人模板。
+`export_book.py` 默认导出 `.txt` 格式；当显式指定 `--format pdf` 时，可通过 `--pdf-template <模板名>` 选择以下内置排版模板，或在工作区 `templates/pdf/<模板名>/` 中自定义个人模板。
 
 ## 统一版式规范
 
@@ -41,19 +41,19 @@
 
 ## 常用命令与本地作者配置
 
-```powershell
+```bash
 # 查看所有可用模板（含工作区自定义模板）
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" -ListTemplates
+python "<skill_dir>/scripts/export_book.py" --list-templates
 
-# 导出为 PDF（默认使用 classic-book；若尚未配置 ink-loom.local.json，首次传入 -Author 会自动保存）
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" `
-  -BookDir "books/<book-name>" `
-  -Format pdf `
-  -PdfTemplate gufeng-scroll `
-  -Author "你的笔名"
+# 导出为 PDF（默认使用 classic-book；若尚未配置 ink-loom.local.json，首次传入 --author 会自动保存）
+python "<skill_dir>/scripts/export_book.py" \
+  --book-dir "books/<book-name>" \
+  --format pdf \
+  --pdf-template gufeng-scroll \
+  --author "你的笔名"
 ```
 
-- **本地作者配置文件**：默认读写工作区根目录 `ink-loom.local.json`（已加入 `.gitignore`，不会提交到远程仓库）。配置一次后，后续导出 PDF 无需再传 `-Author`。
+- **本地作者配置文件**：默认读写工作区根目录 `ink-loom.local.json`（已加入 `.gitignore`，不会提交到远程仓库）。配置一次后，后续导出 PDF 无需再传 `--author`。
 
 ## 自定义工作区 PDF 模板
 
@@ -61,4 +61,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_
 1. `style.css`（必需）：支持标准 CSS `@page`（含 `@page cover`、`@page toc`、`@page volume`）及占位符 `{{BOOK_TITLE}}`；正文节点结构为 `.cover-page`、`.toc-page`（内含 `.toc-volume a` 与 `.toc-item a`）、`.volume-page`、`.chapter`（含 `.chapter-title`、`.chapter-body`、`.scene-break`）。
 2. `template.json`（可选）：配置 `display_name`、`description`、`page_size`、`toc_title`、`show_cover`、`show_toc`、`show_volume_headers`、`page_break_per_chapter`。
 
-> 也可直接向 `-PdfTemplate` 传入某个 `.css` 文件路径或自定义模板目录路径。
+> 也可直接向 `--pdf-template` 传入某个 `.css` 文件路径或自定义模板目录路径。

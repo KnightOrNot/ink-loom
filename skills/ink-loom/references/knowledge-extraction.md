@@ -41,14 +41,14 @@ YourNovelWorkspace/
 ## 3. 考据建库 4 步流水线（Mode E）
 
 1. **初始化目录**：若工作区尚无 `knowledge/`，从 `<skill_dir>/resources/knowledge-templates/` 复制 `INDEX.md`，并按需用 `topic-template.md` 创建对应学科分档文件。
-2. **线索触发（脱离小说正文）**：运行零依赖纯 ASCII 脚本 [scan_knowledge.ps1](../scripts/scan_knowledge.ps1)（支持单文件或整个 `corpus/` 目录递归扫描，自动识别 UTF-8 / UTF-16 / GB18030）发现候选名词线索，随后**不再引用小说正文描写**：
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/scan_knowledge.ps1" `
-     -CorpusPath "corpus/<小说名>.txt" `
-     -MinCount 2
+2. **线索触发（脱离小说正文）**：运行零第三方依赖 Python 3 脚本 [scan_knowledge.py](../scripts/scan_knowledge.py)（支持单文件或整个 `corpus/` 目录递归扫描，自动识别 UTF-8 / UTF-16 / GB18030）发现候选名词线索，随后**不再引用小说正文描写**：
+   ```bash
+   python "<skill_dir>/scripts/scan_knowledge.py" \
+     --corpus "corpus/<小说名>.txt" \
+     --min-count 2
    ```
    - 如需扩展候选词雷达，可编辑 [knowledge_seeds.json](../resources/knowledge_seeds.json)。
-   - 支持 `-Json` 与 `-OutputPath` 导出线索清单。
+   - 支持 `--json` 与 `--output` 导出线索清单。
 3. **联网考据与由点及面溯源（核心步骤）**：
    - 使用 `search_web` 或权威文献逐批查询候选名词的历史起源、断代演变、古籍出处、同体系关联与常见二创误区；
    - 按 5 字段标准写入对应通识学科文件（`01`–`07`）：
@@ -68,14 +68,14 @@ YourNovelWorkspace/
 
 当知识库初建完成后，通过以下 4 条标准路径持续扩张（均须严守第 1 节 Research-First 与原创性铁律）：
 
-1. **方式 A：新语料增量差集扩张（`-KnowledgeDir` + `-NewOnly`）**
-   - 向 `corpus/` 放入新小说后，传入 `-KnowledgeDir "knowledge" -NewOnly`，脚本会自动提取 `knowledge/` 下已有词条标题与加粗谱系成员名进行对比，**只输出 `[NEW]` 新增线索**：
-     ```powershell
-     powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/scan_knowledge.ps1" `
-       -CorpusPath "corpus/<新小说名>.txt" `
-       -KnowledgeDir "knowledge" `
-       -MinCount 2 `
-       -NewOnly
+1. **方式 A：新语料增量差集扩张（`--knowledge-dir` + `--new-only`）**
+   - 向 `corpus/` 放入新小说后，传入 `--knowledge-dir "knowledge" --new-only`，脚本会自动提取 `knowledge/` 下已有词条标题与加粗谱系成员名进行对比，**只输出 `[NEW]` 新增线索**：
+     ```bash
+     python "<skill_dir>/scripts/scan_knowledge.py" \
+       --corpus "corpus/<新小说名>.txt" \
+       --knowledge-dir "knowledge" \
+       --min-count 2 \
+       --new-only
      ```
    - 脱离小说正文，仅对高价值的 `[NEW]` 线索联网考据并写入对应 `01`–`07` 分档，最后刷新 `knowledge/INDEX.md`。
 2. **方式 B：基于已有知识库的谱系拓展（由点及面）**

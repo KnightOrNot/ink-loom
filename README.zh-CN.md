@@ -2,29 +2,27 @@
 
 [English](./README.md) | 简体中文
 
-面向长篇连载与风格化中文小说创作的 **Antigravity Skill**：从你喜欢的 `.txt` 参考小说中提取量化节奏指纹与叙事技法档案，解耦题材实现跨题材迁移，并提供长篇防遗忘工程、去 AI 味自动体检与多格式整本导出能力（默认 `.txt`，可选模板 `.pdf`）。
+面向长篇连载与风格化中文小说创作的 **Antigravity Skill**：从你喜欢的 `.txt` 参考小说中提取三层解耦风格档案，并以 **Skill 模板 / 风格档案 / 小说工程三层物理同构架构（`01-macro/` → `02-meso/` → `03-micro/`）** 推进独立分层创作，提供去 AI 味自动体检、独立审校、传统文化考据与多格式整本导出能力（默认 `.txt`，可选模板 `.pdf`）。
 
 ---
 
 ## 核心特性
 
-1. **语料分析与风格提炼（Mode A）**
-   - 自动识别 UTF-8 / UTF-8 BOM / UTF-16 / GBK / GB18030 编码，并支持递归扫描 `corpus/` 子目录。
-   - 统计句长/段长分布、短句与长句占比、对话占比及标点密度，并生成分层抽样精读包。
-   - **双层解耦设计**：将「叙事视角、句段呼吸感、潜台词技法」（`style-guide.md`）与「题材惯例」（`genre-module.md`）拆分落盘到工作区 `profiles/<name>/`，实现跨题材复用。
-2. **长篇连载防遗忘工作流（Mode B & C）**
-   - 标准化单书工程：`00-bible.md`（设定集）、`01-characters.md`（动态角色卡）、`02-outline.md`（卷纲/章细纲）、`03-foreshadowing.md`（伏笔账本）、`04-chapter-log.md`（滚动摘要）、`05-timeline-state.md`（时空、距离、道具与信息差防火墙 SSOT），正文按卷组织在 `chapters/volNN/chNNN.md`。
-   - 写前强制上下文加载协议 + 默认逐章确认（支持显式指令「连写 N 章」）+ 每 3–5 章跨章回扫与分卷总复核（Phase 6）。
-   - 内置**章末钩子 5 大招式库**（余韵留白 / 信息悖论 / 表里变脸 / 轻话藏雷 / 异象起势）、连续两章不重样轮换护栏与定稿前末三段复核门禁。
+1. **三层物理同构与单向移交契约**
+   - Skill 文档/模板、个人风格档案（`profiles/<name>/`）与小说工程（`books/<book>/`）统一采用 `01-macro/`、`02-meso/`、`03-micro/` 物理目录：
+     - **`01-macro/`（宏观层）**：世界观硬规则（`bible.md`）、角色静态档案与弧线（`characters.md`）、全书分卷因果链（`master-outline.md`）、伏笔总账（`foreshadowing.md`）与可选题材模块（`genre-module.md`）→ 冻结后交付中观层。
+     - **`02-meso/`（中观层）**：卷级节奏骨架、按卷拆分的逐章细纲（`volNN-beats.md`）、时空硬账本（`timeline-state.md`）、可选档案剪辑偏好（`narrative-craft.md`），叠加内置 **16 招叙事剪辑技法库与 5 大章末钩子**（`references/layers/02-meso.md`）→ 确认后交付微观层。
+     - **`03-micro/`（微观层）**：仅加载当章细纲 + `timeline-state.md` + 微观文风/范例/热红线，在 `03-micro/chapters/volNN/chNNN.md` 起草、体检、审校，维护 `chapter-log.md` 并精确回写跨层状态。
+2. **语料分析与风格提炼（Mode A）**
+   - 自动识别 UTF-8 / UTF-8 BOM / UTF-16 / GBK / GB18030 编码并递归扫描 `corpus/`；统计句段分布、对话占比与标点密度，直接生成三层同构的 `profiles/<name>/{01-macro/, 02-meso/, 03-micro/}`。
 3. **定量 + 定性双重去 AI 味、时空逻辑与独立审校闭环**
-   - **定量**：`style_lint.ps1` + `ai_cliches.json`（自动合并可选本地 `ink-loom.cliches.local.json`）扫描微表情套话、空洞氛围词、书面逻辑拐杖词、翻译腔与生硬书面语、重复段首、均质句长、单分句多层「的」定语堆叠与目标节奏漂移。
-   - **定性 & 独立审校**：`anti-ai-checklist.md` 10 项精修准则（去 AI 味、空间拓扑/距离/在场人物进出、时间线/耗时/状态与信息差防火墙、朗读顺口度与防指标反噬）+ `editorial-audit.md`（单章《审校核对简报》、独立只读审校子代理协议、跨章/分卷回扫，以及恒定低 Token 的热/冷分离本地经验库与满额淘汰机制）。
+   - **定量**：`style_lint.py`（优先解析 `03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并可选本地 `ink-loom.cliches.local.json`），内置 AI 套话、标点闭合/半角混用/纯对话连击、角色错别字雷达、500 字局部口癖雷达与时空数字初筛。
+   - **定性 & 独立审校**：`anti-ai-checklist.md` 10 项精修准则 + `editorial-audit.md`（单章《审校核对简报》、独立只读审校子代理协议、每 3–5 章小周期回扫与分卷总复核，以及热/冷分离本地经验库）。
 4. **多格式整本导出（Mode D）**
-   - **默认 `.txt`**：`export_book.ps1` 未限定格式时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并分章 `.md`（向后兼容扁平 `chapters/chNNN.md`），自动剥离 YAML frontmatter 与行内 Markdown 格式符（同时保留场景分隔线），导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
-   - **可选模板 `.pdf`**：显式指定 `-Format pdf` 时调用 Windows 原生 Edge/Chrome 无头渲染成书（极简封面仅含书名与本地保存的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman、首行缩进 2 字符、1.5 倍行距、段后 6 磅，零 Python/LaTeX 依赖），内置 4 套含样例预览图的模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义模板。
+   - **默认 `.txt`**：`export_book.py` 优先解析 `01-macro/bible.md` 与 `03-micro/chapters/volNN/chNNN.md`（100% 向后兼容旧版扁平 `00-bible.md` 与 `chapters/`），支持 UTF-8 / UTF-8 BOM / GB18030。
+   - **可选模板 `.pdf`**：显式指定 `--format pdf` 时调用本机 Edge/Chrome/Chromium 无头渲染（极简封面、超链接目录、分卷独立成页、宋体 + Times New Roman 1.5 倍行距 / 段后 6 磅），内置 4 套带样例图模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`）。
 5. **传统文化与典故知识库（Mode E，Research-First 考据驱动）**
-   - `scan_knowledge.ps1` + `knowledge_seeds.json` 仅将 `corpus/` 参考小说视作**线索点（非知识依据）**，支持 `-KnowledgeDir` / `-NewOnly` 增量差集扫描；脱离小说正文联网考据真实历史背景、断代演变与史实勘误，并内置「新语料增量差集 / 谱系拓展 / 分批深考升级 / 写作临时考据反哺」四大扩张方式。
-   - 落在工作区私有目录 `knowledge/`（轻量 `INDEX.md` + 7 大传统文化学科通识分档 `01-mythology.md`–`07-classics-allusions.md`，已 `.gitignore`），支持跨题材低 Token 按需检索。
+   - `scan_knowledge.py` + `knowledge_seeds.json`（支持 `--knowledge-dir` / `--new-only` 增量差集扫描），小说仅作触发线索点，脱离正文联网考据后写入工作区私有目录 `knowledge/`（`INDEX.md` + 7 大通用学科分档 `01`–`07`）。
 
 ---
 
@@ -42,76 +40,74 @@ ink-loom/
         ├── README.md
         ├── CHANGELOG.md
         ├── references/
+        │   ├── layers/
+        │   │   ├── 01-macro.md               # 宏观层 SOP 与移交契约
+        │   │   ├── 02-meso.md                # 中观层 SOP + 16 技法 + 5 钩子
+        │   │   └── 03-micro.md               # 微观层 SOP、审校闭环与跨层回写
         │   ├── style-extraction.md
-        │   ├── longform-workflow.md
         │   ├── anti-ai-checklist.md
         │   ├── editorial-audit.md
         │   ├── knowledge-extraction.md
-        │   ├── styles/_template/             # 空白风格档案模板
-        │   └── presets/balanced-literary/    # 内置去作者化通用文学预设（开箱可用）
+        │   ├── styles/_template/             # 01-macro / 02-meso / 03-micro 空模板
+        │   └── presets/balanced-literary/    # 内置去作者化三层通用预设
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
-        │   ├── knowledge_seeds.json          # 公有领域传统母题扫描种子词库
-        │   ├── local-cliches-template.json   # 可选本地禁用词正则模板
-        │   ├── lessons-template.md           # 热红线模板（<=15 条单行）
-        │   ├── lessons-cases-template.md     # 冷档案模板（完整正反例与归档）
-        │   ├── knowledge-templates/          # 本地私有 knowledge/ 知识库模板
-        │   ├── book-templates/
-        │   └── pdf-templates/                # 内置 4 套 PDF 排版模板
+        │   ├── knowledge_seeds.json
+        │   ├── local-cliches-template.json
+        │   ├── lessons-template.md
+        │   ├── lessons-cases-template.md
+        │   ├── knowledge-templates/
+        │   ├── book-templates/               # 01-macro / 02-meso / 03-micro 单书模板
+        │   └── pdf-templates/
         └── scripts/
-            ├── analyze_corpus.ps1
-            ├── style_lint.ps1
-            ├── export_book.ps1
-            └── scan_knowledge.ps1
+            ├── analyze_corpus.py
+            ├── style_lint.py
+            ├── export_book.py
+            ├── scan_knowledge.py
+            └── verify_skill.py
 ```
-
-> 仓库采用 `skills/ink-loom/` 布局，既可直接作为独立 Skill 安装使用，也兼容后续直接补充 `plugin.json` 升级为 Antigravity Plugin。
 
 ---
 
 ## 安装方式
 
-克隆本仓库后，按你的使用作用域将 `skills/ink-loom/` 复制到对应目录即可：
-
-- **工作区级安装（推荐用于独立写书仓库）**
-  复制到你小说工作区的 `.agents/skills/ink-loom/`
-- **全局级安装（Antigravity IDE / 2.0，所有项目可用）**
-  复制到 `~/.gemini/config/skills/ink-loom/`
-- **Antigravity CLI 全局安装**
-  复制到 `~/.gemini/antigravity-cli/skills/ink-loom/`
+克隆本仓库后，将 `skills/ink-loom/` 复制到：
+- **工作区级安装（推荐）**：`.agents/skills/ink-loom/`
+- **全局级安装（Antigravity IDE / 2.0）**：`~/.gemini/config/skills/ink-loom/`
+- **Antigravity CLI 全局安装**：`~/.gemini/antigravity-cli/skills/ink-loom/`
 
 ---
 
 ## 推荐创作工作区结构
 
-安装好 Skill 后，在你写小说的工作区保留如下私有目录（不会污染 Skill 本体，升级 Skill 也不会覆盖个人风格）：
-
 ```text
 MyNovelWorkspace/
-├── corpus/                 # 放入你的参考 .txt 小说（建议用 .gitignore 忽略）
-├── profiles/               # 从 corpus/ 提炼出的个人风格档案与场景范例
-├── books/                  # 正在连载的小说工程与章节稿
-├── knowledge/              # 本地传统文化与典故知识库（已 .gitignore，不上传）
+├── corpus/                 # 参考 .txt 小说（已 .gitignore）
+├── profiles/<name>/        # 三层个人风格档案（01-macro / 02-meso / 03-micro）
+├── books/<book>/           # 三层小说工程（01-macro / 02-meso / 03-micro / export）
+├── knowledge/              # 本地传统文化与典故知识库（已 .gitignore）
 ├── ink-loom.lessons.local.md       # 本地热红线（<=15 条单行，已 .gitignore）
 ├── ink-loom.lessons-cases.local.md # 本地冷档案（完整案例，已 .gitignore）
 ├── ink-loom.cliches.local.json     # 可选本地禁用词正则（已 .gitignore）
+├── ink-loom.craft.local.md         # 可选本地私藏中观剪辑招式（已 .gitignore）
 └── .agents/skills/ink-loom/
 ```
 
-> 若暂未准备参考语料，Skill 已内置通用示例预设 `references/presets/balanced-literary/`，可直接开书试用。
+> 若暂未准备参考语料，可直接使用内置三层通用预设 `references/presets/balanced-literary/` 起步开书。
 
 ---
 
 ## 运行环境与快速上手
 
-- **当前脚本运行时**：Windows PowerShell 5.1+（Windows 10/11 原生自带）或 PowerShell 7+，零 Python/Node 外部依赖。
+- **当前脚本运行时**：Python 3.9+（零第三方依赖，仅标准库；跨 Windows / macOS / Linux）。
+- **一键自检与 CI**：`python skills/ink-loom/scripts/verify_skill.py`（GitHub Actions 自动在 `ubuntu-latest` 与 `windows-latest` 上验证）。
 
-安装完成后，在 Antigravity 对话中直接对 Agent 说：
+在 Antigravity 对话中直接说：
 - 「分析 `corpus/` 下的参考小说，帮我提炼风格档案放到 `profiles/`」
 - 「用 `ink-loom` 开一本新书《书名》，绑定 `profiles/<档案名>`（或内置 `balanced-literary`）」
 - 「确认第 1 章细纲，起草正文并跑完风格体检」
-- 「用 `export_book.ps1` 把 `books/<书名>` 导出」（默认输出 `.txt`） / 「用 `gufeng-scroll` 模板把 `books/<书名>` 导出为 PDF」
+- 「用 `export_book.py` 把 `books/<书名>` 导出」（默认输出 `.txt`） / 「用 `gufeng-scroll` 模板把 `books/<书名>` 导出为 PDF」
 
 ---
 

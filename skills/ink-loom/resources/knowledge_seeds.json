@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "description": "Universal 7-pillar public-domain Chinese traditional culture & history seed terms for scan_knowledge.ps1 (clue sparks only; build entries from external historical research)",
+  "description": "Universal 7-pillar public-domain Chinese traditional culture & history seed terms for scan_knowledge.py (clue sparks only; build entries from external historical research)",
   "categories": [
     {
       "id": "01-mythology",

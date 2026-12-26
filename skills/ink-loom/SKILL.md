@@ -8,99 +8,95 @@ description: >-
   logs, and export finished books to .txt (default) or styled .pdf with templates.
 ---
 
-# Ink Loom — 长篇小说风格提炼与连载创作指南
+# Ink Loom — 三层物理同构长篇小说创作指南
 
-本 Skill 采用**通用创作引擎与个人风格档案解耦**、**核心文风层与可选题材模块解耦**的双重架构，覆盖「语料分析 → 开书立项 → 分章连载写作 → 量化体检与定性润色 → 记忆同步 → 整本多格式导出」全流程。
+本 Skill 采用**通用创作引擎与个人资产解耦**、**三层物理同构与单向移交（`01-macro/` ↔ `02-meso/` ↔ `03-micro/`）**的双重架构，使宏观设定、中观卷章剪辑与微观造句正文彼此独立、层层移交。覆盖「语料分析 → 宏观立项冻结 → 中观卷章调度 → 微观分章写作/体检/审校 → 精确回写 → 传统文化考据 → 整本多格式导出」全流程。
 
-> **运行时说明**：所有辅助脚本均为零外部依赖的纯 Windows PowerShell 5.1+ 脚本，统一通过以下命令调用：
-> `powershell -NoProfile -ExecutionPolicy Bypass -File "<script_path>" ...`
+> **运行时说明**：所有辅助脚本均为零第三方依赖的纯 **Python 3.9+** 标准库脚本（跨 Windows / macOS / Linux），统一通过以下命令调用：
+> `python "<script_path>" ...`（macOS / Linux 上也可使用 `python3`）
 
 ---
 
-## 路径约定与风格档案动态发现
+## 三层物理同构架构与单向移交契约
 
-- **`<skill_dir>`**：指代本 `SKILL.md` 所在的安装目录（无论本 Skill 安装在工作区 `.agents/skills/ink-loom/`、全局 `~/.gemini/config/skills/ink-loom/`，还是作为插件内置技能存在于 `plugins/<plugin>/skills/ink-loom/`，所有内部脚本与文档均相对于 `<skill_dir>` 解析）。
+Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程（`books/<book>/`）统一采用 **`01-macro/`、`02-meso/`、`03-micro/`** 三层物理目录：
+
+| 层级 | 独立 SOP 手册 | 职责与产出（移交包） | 向下移交边界 |
+| :--- | :--- | :--- | :--- |
+| **宏观层 `01-macro/`** | [01-macro.md](./references/layers/01-macro.md) | 世界观硬规则、角色静态档案与弧线、全书分卷因果链、伏笔总账 → 冻结 `books/<book>/01-macro/` | 不拆逐章细纲、不加载微观文风与范例 |
+| **中观层 `02-meso/`** | [02-meso.md](./references/layers/02-meso.md) | 消费宏观移交包 + 16 招叙事剪辑技法 + 5 大钩子，产出 `volNN-beats.md` 与 `timeline-state.md` | 不加载微观文风/范例，不擅改冻结硬规则 |
+| **微观层 `03-micro/`** | [03-micro.md](./references/layers/03-micro.md) | 仅消费当章中观细纲 + `timeline-state.md` + 微观文风/范例/热红线，完成起草、体检、审校与精确回写 | 不整库加载 `02-meso.md` 或无关卷细纲 |
+
+---
+
+## 路径约定与动态发现规则
+
+- **`<skill_dir>`**：指代本 `SKILL.md` 所在的安装目录（所有内部脚本与文档均相对于 `<skill_dir>` 解析）。
 - **风格档案发现优先级**（避免把个人偏好写死在 Skill 内部）：
-  1. **优先读取当前工作区 `profiles/<profile-name>/`**：扫描其中自包含的风格目录（含 `style-guide.md`、`metrics.json`、可选 `genre-module.md` 与 `examples/`）。
-  2. **若工作区尚无 `profiles/`**：回退使用内置通用示例预设 [balanced-literary](./references/presets/balanced-literary/style-guide.md)（完全去作者化，可直接开书），或引导用户将参考 `.txt` 放入 `corpus/` 后执行模式 A 生成专属风格档案。
-- **个人实战经验库与本地词典（本地私有，恒定低 Token）**：工作区根目录采用三层分离且全部 `.gitignore`（**严禁写入 `<skill_dir>` 或上传远程**）：
-  - **热文件 `ink-loom.lessons.local.md`**（模板：[lessons-template.md](./resources/lessons-template.md)）：仅存 ≤ 15 条带题材标签的单行红线，写前与常规审校**只读本文件**；
+  1. **优先读取当前工作区 `profiles/<profile-name>/`**：扫描其三层同构目录（`01-macro/genre-module.md`、`02-meso/narrative-craft.md`、`03-micro/{style-guide.md, metrics.json, examples/}`；`style_lint.py` 自动优先读取 `03-micro/metrics.json`，并向后兼容旧版扁平 `metrics.json`）。
+  2. **若工作区尚无 `profiles/`**：回退使用内置通用示例预设 [balanced-literary](./references/presets/balanced-literary/03-micro/style-guide.md)（含配套中观技法 [narrative-craft.md](./references/presets/balanced-literary/02-meso/narrative-craft.md) 与场景范例），或引导用户将参考 `.txt` 放入 `corpus/` 后执行模式 A。
+- **中观叙事剪辑技法库（通用基座 + 档案专属 + 本地私藏）**：内置 [02-meso.md](./references/layers/02-meso.md)（16 个跨题材卷/章/场次技法 + 5 大章末钩子），可叠加 `<profile_dir>/02-meso/narrative-craft.md` 及可选工作区私有 `ink-loom.craft.local.md`（已 `.gitignore`）；**仅在中观层排卷纲与章细纲时调用**，微观层起草时无需整库加载。
+- **个人实战经验库与本地词典（本地私有，恒定低 Token）**：全部 `.gitignore`（**严禁写入 `<skill_dir>` 或上传远程**）：
+  - **热文件 `ink-loom.lessons.local.md`**（模板：[lessons-template.md](./resources/lessons-template.md)）：仅存 ≤ 15 条带题材标签的单行红线，微观层写前与常规审校**只读本文件**；
   - **冷档案 `ink-loom.lessons-cases.local.md`**（模板：[lessons-cases-template.md](./resources/lessons-cases-template.md)）：存完整 `[L-NNN]` 正反例与归档，常规写章严禁通读；
-  - **0 Token 词典 `ink-loom.cliches.local.json`**（模板：[local-cliches-template.json](./resources/local-cliches-template.json)）：个人禁用词/机械口癖正则，`style_lint.ps1` 自动合并扫描。
-- **传统文化与典故知识库（本地私有，低 Token 按需检索）**：工作区 `knowledge/` 目录（轻量索引 `INDEX.md` + 主题分档，已 `.gitignore`，**严禁写入 `<skill_dir>` 或上传远程**）；常规写章严禁全量读取，仅在世界观搭建或特定典故考据时先查 `INDEX.md` 再精准读取 1–3 个词条。
+  - **0 Token 词典 `ink-loom.cliches.local.json`**（模板：[local-cliches-template.json](./resources/local-cliches-template.json)）：个人禁用词/机械口癖正则，`style_lint.py` 自动合并扫描。
+- **传统文化与典故知识库（本地私有，低 Token 按需检索）**：工作区 `knowledge/` 目录（轻量索引 `INDEX.md` + 7 大通用学科分档，已 `.gitignore`）；常规写章严禁全量读取，仅在构思或特定典故考据时先查 `INDEX.md` 再精准读取 1–3 个词条。
 
 ---
 
 ## 不可妥协的铁律
 
 1. **原创性红线**：从参考文本只学习叙事技法、句段节奏、对话张力与描写颗粒度；**严禁**复刻参考作品的剧情桥段、专有名词、角色姓名或原句复读。
-2. **默认逐章确认，按需批量连写**：默认每写完并体检润色好 1 章即停下交付用户审阅；仅当用户明确要求「连写 N 章」时启用批量推进（批量推进时仍须逐章完成写前读档、体检润色与写后记忆同步，绝不跳步）。
-3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.ps1` 量化体检 → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（显式输出时空核对与朗读顺口度挑刺改写记录；批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步更新 `04-chapter-log.md` / `01-characters.md` / `03-foreshadowing.md` / `05-timeline-state.md`（并将可复用的语言/语法/时空教训沉淀至工作区 `ink-loom.lessons.local.md`）。
-4. **章末钩子轮换防腻**：每章结尾须从 `longform-workflow.md` 定义的 5 类招式（`[余韵留白]`/`[信息悖论]`/`[表里变脸]`/`[轻话藏雷]`/`[异象起势]`）中明确选用并记入 `04-chapter-log.md`，连续 2 章不得重复同一招式。
-5. **顺口度优先于机械凑指标 & 阶段性回扫**：严禁为迎合 `style_lint.ps1` 段长/句长数字硬切碎句或硬换生僻怪词；每写满 3–5 章执行一次跨章时空回扫，每卷完结后须完成分卷总复核再开新卷。
+2. **默认逐章确认，按需批量连写**：默认每写完并体检润色好 1 章即停下交付用户审阅；仅当用户明确要求「连写 N 章」时启用批量推进（逐章完整执行加载、起草、体检审校与跨层回写，绝不跳步）。
+3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.py` 量化体检（含标点闭合、角色错别字、局部口癖与时空锚点初筛） → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步回写 `03-micro/chapter-log.md`、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`（并沉淀可复用教训至本地经验库）。
+4. **中观剪辑与章末钩子轮换防腻**：章末钩子（`[余韵留白]`/`[信息悖论]`/`[表里变脸]`/`[轻话藏雷]`/`[异象起势]`）**连续 2 章不得重复**；强中观剪辑招式（`[临界硬切]`/`[结果前置·逆推补因]`/`[侧面烘托·借眼还原]`）**连续 3 章不得重复**，统一记入 `03-micro/chapter-log.md`。
+5. **顺口度优先于机械凑指标 & 阶段性回扫**：严禁为迎合 `style_lint.py` 数字硬切碎句或硬换怪词；每写满 3–5 章执行跨章时空回扫，每卷完结后完成分卷总复核再开新卷。
 
 ---
 
-## 五大工作模式（按需加载对应文档）
+## 五大工作模式（按需加载对应手册）
 
 ### 模式 A：语料分析与风格提炼（Extract / Update Style）
-当用户提供参考 `.txt` 小说或要求更新风格档案时执行：
 - 阅读流程手册：[风格提炼SOP](./references/style-extraction.md)
-- 运行统计与分层抽样脚本：[analyze_corpus.ps1](./scripts/analyze_corpus.ps1)
-- 参考空模板目录：[风格档案模板](./references/styles/_template/style-guide.md) 与 [场景范例规范](./examples/README.md)
-- 产出落盘至**工作区 `profiles/<profile-name>/`**（含 `style-guide.md`、可选 `genre-module.md`、`metrics.json` 及 `examples/*.md`），**不要**把个人提炼数据写入 `<skill_dir>` 内部。
+- 运行统计与分层抽样脚本：[analyze_corpus.py](./scripts/analyze_corpus.py)
+- 参考空模板：[01-macro/genre-module.md](./references/styles/_template/01-macro/genre-module.md)、[02-meso/narrative-craft.md](./references/styles/_template/02-meso/narrative-craft.md)、[03-micro/style-guide.md](./references/styles/_template/03-micro/style-guide.md) 与 [场景范例规范](./examples/README.md)
+- 产出落盘至**工作区 `profiles/<profile-name>/{01-macro/, 02-meso/, 03-micro/}`**，**不要**写入 `<skill_dir>`。
 
-### 模式 B：开新书 / 初始化长篇工程（Initialize Book）
-当用户要开一部新小说时执行：
-- 阅读全流程手册的 Phase 1–2：[长篇创作SOP](./references/longform-workflow.md)
-- 复制并填充工程模板到 `books/<book-name>/`：
-  - [00-bible.md](./resources/book-templates/00-bible.md)
-  - [01-characters.md](./resources/book-templates/01-characters.md)
-  - [02-outline.md](./resources/book-templates/02-outline.md)
-  - [03-foreshadowing.md](./resources/book-templates/03-foreshadowing.md)
-  - [04-chapter-log.md](./resources/book-templates/04-chapter-log.md)
-  - [05-timeline-state.md](./resources/book-templates/05-timeline-state.md)
-- 优先从工作区 `profiles/` 中列出可选风格档案（若无则提供内置 `balanced-literary`），明确绑定 `style-guide.md` 与是否启用 `genre-module.md`，初始化首卷目录 `chapters/vol01/` 与 `export/`，经用户确认设定与开篇细纲后再动笔。
+### 模式 B：开新书 / 独立分层立项与排卷（Initialize Book）
+分两段独立执行，严禁混写：
+1. **阶段 1 — 宏观层立项与冻结**：阅读 [01-macro.md](./references/layers/01-macro.md)，从 `<skill_dir>/resources/book-templates/` 复制三层骨架至 `books/<book-name>/`，初始化 `03-micro/chapters/vol01/` 与 `export/`，填充并经用户确认冻结 **`01-macro/`**（[bible.md](./resources/book-templates/01-macro/bible.md)、[characters.md](./resources/book-templates/01-macro/characters.md)、[master-outline.md](./resources/book-templates/01-macro/master-outline.md)、[foreshadowing.md](./resources/book-templates/01-macro/foreshadowing.md)）。
+2. **阶段 2 — 中观层排卷与细纲**：阅读 [02-meso.md](./references/layers/02-meso.md)，只消费冻结后的 `01-macro/` 移交包，填充并确认 **`02-meso/`**（[vol01-beats.md](./resources/book-templates/02-meso/vol01-beats.md) 与 [timeline-state.md](./resources/book-templates/02-meso/timeline-state.md)）。
 
-### 模式 C：连载写作与风格闭环（Draft, Lint & Sync）
-日常推进章节（单章或「连写 N 章」）时执行：
-1. 严格按照 [长篇创作SOP](./references/longform-workflow.md) 的 **Phase 3（写前上下文加载协议）** 读取设定、角色、伏笔、**时空与状态硬账本（`05-timeline-state.md`）**、近 2–3 章摘要、上一章正文尾部、目标风格 `style-guide.md`、1–2 个对应场景范例（优先取 `profiles/<profile>/examples/`，若使用内置预设则取 `<skill_dir>/references/presets/balanced-literary/examples/`）以及**工作区 `ink-loom.lessons.local.md`（若存在）**。
-2. 按章细纲撰写正文至 `books/<book-name>/chapters/volNN/chNNN.md`（按全书顺延编号 `ch001.md`、`ch022.md`…，frontmatter 记录 `volume`；旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
-3. 运行量化体检脚本：[style_lint.ps1](./scripts/style_lint.ps1)（传入 `-ProfileDir "<resolved_profile_dir>"` 或 `-MetricsPath`，配合默认词典 [ai_cliches.json](./resources/ai_cliches.json)；若工作区存在 `ink-loom.cliches.local.json` 会自动合并扫描，亦可用 `-LocalClichesPath` 指定）。
-4. 对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md)（全 10 项）及 `ink-loom.lessons.local.md` 历史红线，按 [独立审校门禁](./references/editorial-audit.md) 完成定性润色与《审校核对简报》（批量连写与关键高潮章优先启用独立只读审校子代理）并复检，直至体检过关且无时空/顺口度硬伤。
-5. 执行 **Phase 5（写后记忆同步）**，更新摘要、角色状态、伏笔账本、`05-timeline-state.md`，并按需将新教训沉淀至冷档案 `ink-loom.lessons-cases.local.md`、晋升/淘汰热文件 `ink-loom.lessons.local.md` 或下沉至 `ink-loom.cliches.local.json`。
-6. **Phase 6（阶段性回扫）**：每写满 3–5 章跑一轮跨章时空与状态一致性回扫；每卷完结后完成分卷总复核并执行热/冷经验库合并、淘汰与归档（[editorial-audit.md](./references/editorial-audit.md)），再开启下一卷。
+### 模式 C：微观层连载写作、审校与回写（Draft, Lint & Sync）
+严格按照 [03-micro.md](./references/layers/03-micro.md) 执行：
+1. 按最小上下文加载协议仅读取当章细纲（`02-meso/volNN-beats.md` 单章条目）、`02-meso/timeline-state.md`、宏观约束切片、`03-micro/chapter-log.md` 近 2–3 条 + 上章末尾 40–80 行、`<profile_dir>/03-micro/style-guide.md` + 1–2 个范例及热文件 `ink-loom.lessons.local.md`。
+2. 起草正文至 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
+3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动加载 `01-macro/characters.md` 与 `02-meso/timeline-state.md` 做错别字、标点闭合、局部口癖与时空锚点初筛）。
+4. 对照 [anti-ai-checklist.md](./references/anti-ai-checklist.md)（全 10 项）按 [editorial-audit.md](./references/editorial-audit.md) 完成定性润色与《审校核对简报》。
+5. 精确回写 [chapter-log.md](./resources/book-templates/03-micro/chapter-log.md)、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`，按需沉淀本地经验与 `knowledge/` 考据反哺。
+6. 每写满 3–5 章执行小周期回扫；每卷完结后完成分卷总复核并锁定基线，再切回 `02-meso.md` 开新卷。
 
 ### 模式 D：导出整本（Export Book：默认 `.txt`，可选模板 `.pdf`）
-当用户需要将已写章节合并导出供阅读或审稿时执行（[export_book.ps1](./scripts/export_book.ps1)，自动递归扫描 `chapters/volNN/chNNN.md` 并按卷与章自然序排列，同时向后兼容扁平 `chapters/chNNN.md`）：
-- **默认导出 `.txt`**（用户未限定格式时一律走此默认分支）：
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" `
-    -BookDir "books/<book-name>"
+使用 [export_book.py](./scripts/export_book.py)（自动优先解析 `01-macro/bible.md` 与 `03-micro/chapters/volNN/chNNN.md`，并向后兼容旧版扁平 `00-bible.md` 与 `chapters/`）：
+- **默认导出 `.txt`**（用户未限定格式时一律走此分支）：
+  ```bash
+  python "<skill_dir>/scripts/export_book.py" --book-dir "books/<book-name>"
   ```
-  - 默认输出到 `books/<book-name>/export/<book-name>.txt`（支持 `-OutputPath` 自定义路径，以及 `-Encoding utf8 | utf8bom | gb18030`）。
 - **限定导出 `.pdf`（交互确认与版式铁律）**：
-  1. **询问模板时必须附带样例图**：当用户要求导出 `.pdf` 但尚未明确指定模板时，先用文字简要说明内置模板特点，并**同时展示各模板的样例图片**（Markdown 图片链接，指向 `<skill_dir>/resources/pdf-templates/previews/<template>.png`）供用户参考选择（详见 [PDF 模板库与样例](./resources/pdf-templates/README.md)）：
-     - `classic-book`（默认，A5 经典平装书）：`previews/classic-book.png`
-     - `gufeng-scroll`（A5 古风宣纸朱砂风）：`previews/gufeng-scroll.png`
-     - `modern-clean`（A4 现代极简审稿版）：`previews/modern-clean.png`
-     - `mobile-reader`（手机/墨水屏便携版）：`previews/mobile-reader.png`
-     - 若工作区存在 `templates/pdf/<name>/`，一并列出供选（可通过 `-ListTemplates` 查询）。
-  2. **本地作者名一次性配置（不上传远程）**：先检查工作区根目录 `ink-loom.local.json` 中的 `author` 字段。若已有值则直接沿用、**不再提问**；若缺失或为空（脚本也会以退出码 `2` 和 `AUTHOR_REQUIRED` 拦截），在询问模板时**一并向用户询问作者署名**，并在执行 `export_book.ps1` 时传入 `-Author "<作者名>"`，脚本会自动写入 `ink-loom.local.json`（已 `.gitignore`），之后不再重复询问。
-  3. **统一 PDF 版式标准**：所有模板均保持「极简封面（仅书名+作者名）、可跳转超链接目录、分卷独立成页、正文中文宋体 + 英文 Times New Roman（段首缩进 2 字符、1.5 倍行距、段前 0、段后 6 磅）」。
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>/scripts/export_book.ps1" `
-    -BookDir "books/<book-name>" `
-    -Format pdf `
-    -PdfTemplate classic-book
+  1. **询问模板时附带样例图**：展示 [PDF 模板库与样例](./resources/pdf-templates/README.md) 中各模板预览图（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`，及工作区 `templates/pdf/<name>/`）。
+  2. **本地作者名一次性配置（不上传远程）**：读取工作区 `ink-loom.local.json` 的 `author`；若缺失则在选模板时一并询问并传 `--author "<作者名>"` 自动保存。
+  3. **统一 PDF 版式**：极简封面（仅书名+作者名）、可跳转超链接目录、分卷独立成页、正文中文宋体 + 英文 Times New Roman（首行缩进 2 字符、1.5 倍行距、段前 0、段后 6 磅）。
+  ```bash
+  python "<skill_dir>/scripts/export_book.py" \
+    --book-dir "books/<book-name>" \
+    --format pdf \
+    --pdf-template classic-book
   ```
-  - 支持可选参数 `-Author`、`-AuthorConfigPath`、`-NoCover`、`-NoToc`、`-KeepHtml`、`-BrowserPath`。
-  - **PDF 运行时说明**：通过 Windows 原生 Microsoft Edge 或 Google Chrome 无头打印渲染（零 Python/Node/LaTeX 外部依赖）；在受限终端沙箱中执行 PDF 渲染时可能需要使用沙箱外权限运行该单条导出命令。
+  - 支持 `--encoding`、`--output`、`--author`、`--author-config`、`--no-cover`、`--no-toc`、`--keep-html`、`--browser-path`、`--list-templates`。受限终端沙箱中渲染 PDF 时可能需要沙箱外权限执行该单条命令。
 
 ### 模式 E：传统文化与典故知识库提炼与检索（Extract & Query Knowledge）
-当用户希望从 `corpus/` 参考小说中整理中国传统神话、幽冥民俗、山海异兽、道佛法器或圣境地理知识，或在写作时考据典故时执行：
 - 阅读流程手册：[传统文化知识库SOP](./references/knowledge-extraction.md)
-- 运行母题扫描脚本：[scan_knowledge.ps1](./scripts/scan_knowledge.ps1)（配合公有领域种子词典 [knowledge_seeds.json](./resources/knowledge_seeds.json)）
+- 运行母题扫描脚本：[scan_knowledge.py](./scripts/scan_knowledge.py)（配合 [knowledge_seeds.json](./resources/knowledge_seeds.json)）
 - 参考空模板：[knowledge-templates/INDEX.md](./resources/knowledge-templates/INDEX.md) 与 [topic-template.md](./resources/knowledge-templates/topic-template.md)
-- **四大扩张方式**：① 新语料增量差集（`scan_knowledge.ps1 -KnowledgeDir "knowledge" -NewOnly`，仅考据 `[NEW]` 线索）；② 已有词条谱系拓展（由点及面补全完整家族，每位成员 1 句精简概括特点）；③ 分批将 `[待进一步联网深考]` 升级为 `[已联网考据]`；④ 写作中临时考据在 Phase 5 顺手反哺入库。
-- **Research-First 与原创性红线**：**严禁依据小说改编内容建库**！参考小说仅作触发线索点；扫描提取候选名词后必须脱离小说正文，主动通过联网搜索（`search_web`）与权威典籍考据真实历史背景、断代演变（先秦/两汉原貌 vs 后世民俗/二创）、关联体系（由点及面）与史实勘误后再落盘（无法联网时须标 `[待联网考据]`）；产出全部落在工作区私有目录 `knowledge/`。
+- **四大扩张方式**：① 新语料增量差集（`--knowledge-dir "knowledge" --new-only`）；② 已有词条谱系拓展（1 句/成员精简概括）；③ 分批升级 `[已联网考据]`；④ 写作临时考据回写反哺。
+- **Research-First 红线**：小说仅作触发线索点，严禁依据小说改编建库；必须脱离正文联网检索与典籍考据后再落盘至工作区私有目录 `knowledge/`。
