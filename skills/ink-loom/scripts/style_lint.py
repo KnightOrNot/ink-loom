@@ -246,6 +246,118 @@ def extract_character_names(characters_md: Optional[Path]) -> Set[str]:
     return {n for n in names if n not in generics}
 
 
+def _add_cjk_ngrams(target: Set[str], text: str) -> None:
+    for chunk in CJK_RUN_RE.findall(text):
+        if len(chunk) < 2:
+            continue
+        target.add(chunk)
+        for k in (2, 3, 4):
+            if len(chunk) >= k:
+                for i in range(len(chunk) - k + 1):
+                    target.add(chunk[i : i + k])
+
+
+def _extract_chapter_header_text(file_path: Path) -> str:
+    """Extract YAML title/volume and leading markdown heading text from a chapter file."""
+    lines = read_utf8(file_path).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    parts: List[str] = []
+    start_idx = 0
+    if len(lines) > 1 and lines[0].strip() == "---":
+        for k in range(1, len(lines)):
+            if lines[k].strip() == "---":
+                for m in range(1, k):
+                    kv = re.match(r"^\s*(?:title|volume)\s*:\s*(.+?)\s*$", lines[m], re.IGNORECASE)
+                    if kv:
+                        parts.append(kv.group(1).strip(" \"'"))
+                start_idx = k + 1
+                break
+    for line in lines[start_idx : start_idx + 10]:
+        t = line.strip()
+        if t.startswith("#"):
+            parts.append(t.lstrip("#").strip())
+            break
+    return " ".join(parts)
+
+
+def extract_scene_whitelist(
+    book_dir: Optional[Path],
+    chapter_path: Path,
+    recent_files: List[Path],
+) -> Set[str]:
+    """Build residual scene whitelist from timeline-state.md, current volume beats, and chapter headers."""
+    whitelist: Set[str] = set()
+
+    # 1. Chapter titles & volume labels (current + recent)
+    for fp in [chapter_path, *recent_files]:
+        hdr = _extract_chapter_header_text(fp)
+        if hdr:
+            _add_cjk_ngrams(whitelist, hdr)
+
+    if book_dir is None:
+        return whitelist
+
+    # 2. timeline-state.md structured columns (location, weather, geography endpoints, props)
+    tl_path = find_book_file(book_dir, "02-meso/timeline-state.md", "05-timeline-state.md")
+    if tl_path is not None:
+        sec_kind = ""
+        for raw_line in read_utf8(tl_path).replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+            s = raw_line.strip()
+            if s.startswith("## "):
+                if "时间线" in s or "1." in s:
+                    sec_kind = "timeline"
+                elif "地理" in s or "距离" in s or "2." in s:
+                    sec_kind = "geo"
+                elif "道具" in s or "物件" in s or "3." in s:
+                    sec_kind = "prop"
+                else:
+                    sec_kind = ""
+                continue
+            if not (s.startswith("|") and s.endswith("|")):
+                continue
+            if re.match(r"^\|[\s:\-|]+\|$", s):
+                continue
+            cols = [c.strip() for c in s.strip("|").split("|")]
+            if sec_kind == "timeline" and len(cols) >= 5:
+                if "地点" in cols[3] or "天气" in cols[4]:
+                    continue
+                _add_cjk_ngrams(whitelist, cols[3])
+                _add_cjk_ngrams(whitelist, cols[4])
+            elif sec_kind == "geo" and len(cols) >= 1:
+                if "起点" in cols[0]:
+                    continue
+                _add_cjk_ngrams(whitelist, cols[0])
+            elif sec_kind == "prop" and len(cols) >= 1:
+                if "物件名称" in cols[0]:
+                    continue
+                _add_cjk_ngrams(whitelist, cols[0])
+
+    # 3. Current volume beats (structural fields only — avoid filtering ordinary narrative adverbs/tics)
+    vol_name = chapter_path.parent.name
+    beats_candidates: List[str] = []
+    if re.match(r"^vol\d+", vol_name, re.IGNORECASE):
+        beats_candidates.append(f"02-meso/{vol_name.lower()}-beats.md")
+    beats_candidates.append("02-outline.md")
+    beats_path = find_book_file(book_dir, *beats_candidates)
+    if beats_path is not None:
+        raw_beats = read_utf8(beats_path).replace("\r\n", "\n").replace("\r", "\n")
+        for line in raw_beats.split("\n"):
+            st = line.strip()
+            if st.startswith("#"):
+                _add_cjk_ngrams(whitelist, st.lstrip("#"))
+            elif "POV" in st or "视点人物" in st or "时间锚点" in st:
+                _add_cjk_ngrams(whitelist, st)
+            for rx in (
+                r"\[空间动线[：:]([^\]]+)\]",
+                r"\*\*([^*]{2,16})\*\*",
+                r"「([^」]{2,14})」",
+                r"《([^》]{2,14})》",
+            ):
+                for m in re.finditer(rx, st):
+                    _add_cjk_ngrams(whitelist, m.group(1))
+
+    return whitelist
+
+
 def extract_domain_terms(book_dir: Optional[Path], char_names: Set[str]) -> Set[str]:
     terms: Set[str] = set(char_names)
     for n in char_names:
@@ -593,17 +705,51 @@ def extract_chapter_ngrams(prose_lines: List[Tuple[int, str]], domain_terms: Set
     return counts
 
 
+def _count_actor_proximity_hits(
+    all_prose: List[List[Tuple[int, str]]],
+    phrases: Set[str],
+    char_names: Set[str],
+) -> Counter[str]:
+    """Count occurrences of each phrase inside the 12-char window immediately following a character/pronoun."""
+    actors = sorted(char_names | {"他", "她", "它", "我", "你"}, key=len, reverse=True)
+    actor_re = re.compile("|".join(re.escape(a) for a in actors))
+    hits: Counter[str] = Counter()
+    for ch_lines in all_prose:
+        for _, text in ch_lines:
+            # Merge overlapping 12-char windows after actor mentions on this line
+            spans: List[Tuple[int, int]] = []
+            for m in actor_re.finditer(text):
+                st = m.end()
+                ed = min(len(text), st + 12)
+                if st >= ed:
+                    continue
+                if spans and st <= spans[-1][1]:
+                    spans[-1] = (spans[-1][0], max(spans[-1][1], ed))
+                else:
+                    spans.append((st, ed))
+            for st, ed in spans:
+                win = text[st:ed]
+                for p in phrases:
+                    c = win.count(p)
+                    if c:
+                        hits[p] += c
+    return hits
+
+
 def check_cross_chapter_fatigue(
     current_prose: List[Tuple[int, str]],
     recent_files: List[Path],
-    domain_terms: Set[str],
+    filter_terms: Set[str],
+    char_names: Set[str],
 ) -> Tuple[List[Dict], int]:
-    """Purely dynamic, zero-hardcoded-wordlist radar for phrases overused across consecutive chapters."""
+    """Purely dynamic, zero-hardcoded-wordlist advisory radar ([INFO]) weighted toward actor-proximity tics."""
     if len(recent_files) < 2:
         return [], 0
 
-    prev_counts = [extract_chapter_ngrams(extract_prose_lines(rf), domain_terms) for rf in recent_files]
-    curr_counts = extract_chapter_ngrams(current_prose, domain_terms)
+    prev_prose = [extract_prose_lines(rf) for rf in recent_files]
+    all_prose = prev_prose + [current_prose]
+    prev_counts = [extract_chapter_ngrams(pl, filter_terms) for pl in prev_prose]
+    curr_counts = extract_chapter_ngrams(current_prose, filter_terms)
     all_counts = prev_counts + [curr_counts]
     ch_labels = [rf.stem for rf in recent_files] + ["current"]
 
@@ -636,17 +782,29 @@ def check_cross_chapter_fatigue(
             continue
         kept.append(cand)
 
-    kept.sort(key=lambda x: (-x["total_count"], -x["chapters_hit"], -len(x["phrase"]), x["phrase"]))
-    kept = kept[:10]
-
-    med_add = 0
-    for item in kept:
-        if item["total_count"] >= 16 and item["current_count"] >= 4:
-            item["severity"] = "MED"
-            med_add += 1
-        else:
+    if kept:
+        actor_counts = _count_actor_proximity_hits(all_prose, {k["phrase"] for k in kept}, char_names)
+        for item in kept:
+            ah = actor_counts.get(item["phrase"], 0)
+            ratio = round(ah / max(1, item["total_count"]), 2)
+            item["actor_hits"] = ah
+            item["actor_ratio"] = ratio
+            item["focus"] = "actor" if (ratio >= 0.35 or ah >= 3) else "general"
             item["severity"] = "INFO"
-    return kept, med_add
+
+    kept.sort(
+        key=lambda x: (
+            0 if x["focus"] == "actor" else 1,
+            -x["actor_hits"],
+            -x["total_count"],
+            -x["chapters_hit"],
+            -len(x["phrase"]),
+            x["phrase"],
+        )
+    )
+    kept = kept[:10]
+    # Purely advisory [INFO] radar — never inflates MED/VERDICT on legitimate multi-chapter scenes
+    return kept, 0
 
 
 def check_dialogue_emotion_tags(prose_lines: List[Tuple[int, str]]) -> Tuple[Dict, List[str], int]:
@@ -871,17 +1029,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     high_issues += p_high
     med_issues += p_med
 
+    recent_files = find_recent_chapters(chapter_path, args.recent_chapters)
     char_names = extract_character_names(characters_md)
     domain_terms = extract_domain_terms(book_dir, char_names)
+    scene_whitelist = extract_scene_whitelist(book_dir, chapter_path, recent_files)
+    rep_filter_terms = domain_terms | scene_whitelist
 
     typo_warnings, t_med = check_character_typos(prose_lines, char_names)
     med_issues += t_med
 
-    rep_warnings, r_med = check_local_repetition(prose_lines, domain_terms)
+    rep_warnings, r_med = check_local_repetition(prose_lines, rep_filter_terms)
     med_issues += r_med
 
-    recent_files = find_recent_chapters(chapter_path, args.recent_chapters)
-    fatigue_hits, f_med = check_cross_chapter_fatigue(prose_lines, recent_files, domain_terms)
+    fatigue_hits, f_med = check_cross_chapter_fatigue(prose_lines, recent_files, rep_filter_terms, char_names)
     med_issues += f_med
 
     dlg_tag_stats, char_warnings, c_med = check_dialogue_emotion_tags(prose_lines)
@@ -1022,9 +1182,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("\n[Cross-Chapter Fatigue Radar]")
         for item in fatigue_hits:
             bd = ", ".join(f"{k}:{v}" for k, v in item["breakdown"].items())
+            focus_tag = "人物" if item.get("focus") == "actor" else "通用"
+            actor_info = f", actor={item.get('actor_hits', 0)}" if item.get("actor_hits", 0) > 0 else ""
             print(
-                f"  - [{item['severity']}] '{item['phrase']}' across {item['chapters_hit']}/{item['window_size']} ch "
-                f"(total={item['total_count']}, cur={item['current_count']}): {bd}"
+                f"  - [{item['severity']}][{focus_tag}] '{item['phrase']}' across {item['chapters_hit']}/{item['window_size']} ch "
+                f"(total={item['total_count']}, cur={item['current_count']}{actor_info}): {bd}"
             )
     if char_warnings:
         print("\n[Characterization & Emotion Checks]")

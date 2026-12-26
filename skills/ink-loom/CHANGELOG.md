@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.3 (2026-12-26) — 跨章冷却雷达降噪升级（残差白名单 + 人物邻域加权 + 纯 `[INFO]`）
+- **大纲与时空账本残差过滤（`scripts/style_lint.py`）**：新增 `extract_scene_whitelist()`，自动从 `02-meso/timeline-state.md`（地点/天气/地理起止/道具列）、当前卷 `02-meso/volNN-beats.md`（标题/POV 与时空/空间动线/加粗词/引号书名号）及章节标题提取预期内场景与活动词汇，使地名、天气与剧情事件词不再挤占口癖雷达。
+- **人物邻域加权分流**：跨章雷达新增 `actor_hits` / `actor_ratio` 统计（角色名或人称代词后 12 字窗口），优先置顶 `[人物]` 邻域高频动作/修饰并标注 `[人物]` / `[通用]`。
+- **纯 `[INFO]` 审校提示**：跨章冷却雷达不再计入 `MED` / `VERDICT`，避免正常多章连贯戏份被误判为 `NEEDS_REVISION`。
+- **文档与测试同步**：更新 `verify_skill.py`（断言 `会议室`/`暴雨` 被残差过滤、`推了推眼镜`/`抿了口咖啡` 被 `[INFO][人物]` 捕获）、`SKILL.md`、`references/layers/03-micro.md` 与 `references/editorial-audit.md`。
+
 ## v0.6.2 (2026-12-26) — 四层立体人物刻画与跨题材动态防复读机制
 - **宏观层（`01-macro/characters.md` & `references/layers/01-macro.md`）**：核心角色卡新增「情绪五态反应谱」（笃定轻松 / 烦躁不耐 / 软肋被戳 / 真正动怒 / 难得动容）、「世俗反差与非剧情小癖好」、「随身物件出场红线」与「分卷关系温度与称呼演进表」，避免人物数十章原地刷同几个标签。
 - **中观层（`02-meso/vol01-beats.md` & `references/layers/02-meso.md`）**：新增每 2–3 章「烟火缝隙节奏」与每章必填 `[人物显影点]`，给性格与情绪留出真实生活戏份槽。

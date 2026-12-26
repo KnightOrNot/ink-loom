@@ -268,41 +268,68 @@ def check_end_to_end() -> Tuple[bool, str]:
         if r.returncode != 0:
             return False, f"Legacy profile metrics.json fallback failed: {r.stderr}"
 
-        # 2b. Genre-agnostic modern-urban cross-chapter fatigue & dialogue emotion-tag checks
-        modern_dir = tmp / "modern_book" / "03-micro" / "chapters" / "vol01"
+        # 2b. Genre-agnostic modern-urban cross-chapter fatigue (residual whitelist + actor proximity + [INFO]) & dialogue emotion-tag checks
+        modern_root = tmp / "modern_book"
+        (modern_root / "01-macro").mkdir(parents=True)
+        (modern_root / "02-meso").mkdir(parents=True)
+        modern_dir = modern_root / "03-micro" / "chapters" / "vol01"
         modern_dir.mkdir(parents=True)
+        (modern_root / "01-macro" / "characters.md").write_text(
+            "### 1. 林周（主角）\n\n### 2. 陈默（对手）\n",
+            encoding="utf-8",
+        )
+        (modern_root / "02-meso" / "timeline-state.md").write_text(
+            "## 1. 时间线与倒计时总表\n\n"
+            "| 章节范围 | 日期 | 倒计时 | 当前主要地点 | 天气 / 昼夜 | 备注 |\n"
+            "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+            "| ch001 | 周一 | — | 会议室 | 暴雨夜 | — |\n",
+            encoding="utf-8",
+        )
+        (modern_root / "02-meso" / "vol01-beats.md").write_text(
+            "# 第一卷细纲：玻璃塔\n\n"
+            "### 第 4 章：《交锋》\n"
+            "- **POV 与时空**：林周；暴雨夜，会议室\n",
+            encoding="utf-8",
+        )
         for idx in range(1, 5):
             if idx < 4:
                 body = (
                     f"# 第{idx}章 会议\n\n"
-                    "林周推了推眼镜，抿了口咖啡，把报表放到玻璃桌上。\n\n"
-                    "窗外车流缓慢移动，林周又推了推眼镜，再次抿了口咖啡。\n\n"
+                    "暴雨敲打着会议室的玻璃窗。林周推了推眼镜，抿了口咖啡，把报表放到玻璃桌上。\n\n"
+                    "暴雨还没停，会议室里很闷。林周又推了推眼镜，再次抿了口咖啡。\n\n"
                     "“预算核准了。”他说。\n\n"
-                    "林周第三次推了推眼镜，觉得抿了口咖啡也压不住困意。\n"
+                    "会议室灯管嗡嗡作响，暴雨斜扫窗沿。林周第三次推了推眼镜，觉得抿了口咖啡也压不住困意。\n"
                 )
             else:
                 body = (
                     "# 第4章 交锋\n\n"
-                    "林周推了推眼镜，抿了口咖啡，盯着屏幕上的数字。\n\n"
+                    "暴雨砸在会议室的幕墙上。林周推了推眼镜，抿了口咖啡，盯着屏幕上的数字。\n\n"
                     "“方案不能再拖了。”林周平静地说。\n\n"
                     "“你凭什么拍板？”陈默冷冷地问。\n\n"
                     "“就凭账本在我手里。”林周声音低沉。\n\n"
                     "“那你试试看。”陈默语气冰冷。\n\n"
-                    "林周又推了推眼镜，顺手抿了口咖啡。\n\n"
+                    "会议室安静了两秒，窗外暴雨如注。林周又推了推眼镜，顺手抿了口咖啡。\n\n"
                     "“明天早上九点交接。”林周补充道。\n\n"
                     "“行。”陈默起身收拾电脑。\n\n"
-                    "会议室静下来，他又推了推眼镜，把最后一口抿了口咖啡咽下去。\n"
+                    "会议室静下来，暴雨未歇。他又推了推眼镜，把最后一口抿了口咖啡咽下去。\n"
                 )
             (modern_dir / f"ch00{idx}.md").write_text(body, encoding="utf-8")
         r = run_py("style_lint.py", ["--chapter", str(modern_dir / "ch004.md"), "--json"])
         if r.returncode != 0:
             return False, f"style_lint.py modern cross-chapter test failed: {r.stderr}"
         mod_res = json.loads(r.stdout)
-        fatigue_phrases = [f["phrase"] for f in mod_res.get("cross_chapter_fatigue", [])]
+        fatigue_items = mod_res.get("cross_chapter_fatigue", [])
+        fatigue_phrases = [f["phrase"] for f in fatigue_items]
+        if any(scene_w in fatigue_phrases for scene_w in ("会议室", "暴雨")):
+            return False, f"Residual scene whitelist failed to filter 会议室/暴雨: {fatigue_phrases}"
         if not any("眼镜" in p or "推了推" in p for p in fatigue_phrases):
             return False, f"Cross-chapter fatigue failed to catch modern tic (推了推眼镜): {fatigue_phrases}"
         if not any("咖啡" in p for p in fatigue_phrases):
             return False, f"Cross-chapter fatigue failed to catch modern tic (抿了口咖啡): {fatigue_phrases}"
+        if any(f.get("severity") != "INFO" for f in fatigue_items):
+            return False, f"Cross-chapter fatigue should stay advisory [INFO]: {fatigue_items}"
+        if not any(f.get("actor_hits", 0) > 0 and f.get("focus") == "actor" for f in fatigue_items):
+            return False, f"Actor-proximity weighting failed: {fatigue_items}"
         if mod_res["dialogue_emotion_tag_stats"]["ratio"] < 0.30 or not mod_res["characterization_warnings"]:
             return False, f"Dialogue emotion-tag check failed: {mod_res['dialogue_emotion_tag_stats']} / {mod_res['characterization_warnings']}"
 
