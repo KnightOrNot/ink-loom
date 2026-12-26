@@ -24,8 +24,8 @@
 
 ## 2. 正文起草 → 量化体检 → 独立审校闭环
 
-1. **起草**：按当章细纲写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。
-2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动加载 `01-macro/characters.md` 与 `02-meso/timeline-state.md` 执行标点闭合、角色错别字、局部口癖与时空锚点初筛，0 token 消耗）：
+1. **起草**：按当章细纲（含 `[人物显影点]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。起草时对照 `01-macro/characters.md` 的「情绪五态反应谱」与「分卷关系温度表」，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具），避免靠机械重复动作或情绪副词标签凑字数。
+2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动加载 `01-macro/characters.md`、`02-meso/timeline-state.md` 及同卷前 3 章执行标点闭合、角色错别字、局部口癖、**纯动态跨章刻画冷却雷达**、**通用对话情绪标签占比**与时空锚点初筛，0 token 消耗）：
    ```bash
    python "<skill_dir>/scripts/style_lint.py" \
      --chapter "books/<book-name>/03-micro/chapters/volNN/chNNN.md" \

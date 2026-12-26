@@ -16,7 +16,7 @@
 2. **语料分析与风格提炼（Mode A）**
    - 自动识别 UTF-8 / UTF-8 BOM / UTF-16 / GBK / GB18030 编码并递归扫描 `corpus/`；统计句段分布、对话占比与标点密度，直接生成三层同构的 `profiles/<name>/{01-macro/, 02-meso/, 03-micro/}`。
 3. **定量 + 定性双重去 AI 味、时空逻辑与独立审校闭环**
-   - **定量**：`style_lint.py`（优先解析 `03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并可选本地 `ink-loom.cliches.local.json`），内置 AI 套话、标点闭合/半角混用/纯对话连击、角色错别字雷达、500 字局部口癖雷达与时空数字初筛。
+   - **定量**：`style_lint.py`（优先解析 `03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并可选本地 `ink-loom.cliches.local.json`），内置 AI 套话、标点闭合/半角混用/纯对话连击、角色错别字雷达、500 字局部口癖雷达、**纯动态跨章刻画冷却雷达**、**通用对话情绪标签占比**与时空数字初筛。
    - **定性 & 独立审校**：`anti-ai-checklist.md` 10 项精修准则 + `editorial-audit.md`（单章《审校核对简报》、独立只读审校子代理协议、每 3–5 章小周期回扫与分卷总复核，以及热/冷分离本地经验库）。
 4. **多格式整本导出（Mode D）**
    - **默认 `.txt`**：`export_book.py` 优先解析 `01-macro/bible.md` 与 `03-micro/chapters/volNN/chNNN.md`（100% 向后兼容旧版扁平 `00-bible.md` 与 `chapters/`），支持 UTF-8 / UTF-8 BOM / GB18030。

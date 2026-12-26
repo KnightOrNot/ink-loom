@@ -268,6 +268,44 @@ def check_end_to_end() -> Tuple[bool, str]:
         if r.returncode != 0:
             return False, f"Legacy profile metrics.json fallback failed: {r.stderr}"
 
+        # 2b. Genre-agnostic modern-urban cross-chapter fatigue & dialogue emotion-tag checks
+        modern_dir = tmp / "modern_book" / "03-micro" / "chapters" / "vol01"
+        modern_dir.mkdir(parents=True)
+        for idx in range(1, 5):
+            if idx < 4:
+                body = (
+                    f"# 第{idx}章 会议\n\n"
+                    "林周推了推眼镜，抿了口咖啡，把报表放到玻璃桌上。\n\n"
+                    "窗外车流缓慢移动，林周又推了推眼镜，再次抿了口咖啡。\n\n"
+                    "“预算核准了。”他说。\n\n"
+                    "林周第三次推了推眼镜，觉得抿了口咖啡也压不住困意。\n"
+                )
+            else:
+                body = (
+                    "# 第4章 交锋\n\n"
+                    "林周推了推眼镜，抿了口咖啡，盯着屏幕上的数字。\n\n"
+                    "“方案不能再拖了。”林周平静地说。\n\n"
+                    "“你凭什么拍板？”陈默冷冷地问。\n\n"
+                    "“就凭账本在我手里。”林周声音低沉。\n\n"
+                    "“那你试试看。”陈默语气冰冷。\n\n"
+                    "林周又推了推眼镜，顺手抿了口咖啡。\n\n"
+                    "“明天早上九点交接。”林周补充道。\n\n"
+                    "“行。”陈默起身收拾电脑。\n\n"
+                    "会议室静下来，他又推了推眼镜，把最后一口抿了口咖啡咽下去。\n"
+                )
+            (modern_dir / f"ch00{idx}.md").write_text(body, encoding="utf-8")
+        r = run_py("style_lint.py", ["--chapter", str(modern_dir / "ch004.md"), "--json"])
+        if r.returncode != 0:
+            return False, f"style_lint.py modern cross-chapter test failed: {r.stderr}"
+        mod_res = json.loads(r.stdout)
+        fatigue_phrases = [f["phrase"] for f in mod_res.get("cross_chapter_fatigue", [])]
+        if not any("眼镜" in p or "推了推" in p for p in fatigue_phrases):
+            return False, f"Cross-chapter fatigue failed to catch modern tic (推了推眼镜): {fatigue_phrases}"
+        if not any("咖啡" in p for p in fatigue_phrases):
+            return False, f"Cross-chapter fatigue failed to catch modern tic (抿了口咖啡): {fatigue_phrases}"
+        if mod_res["dialogue_emotion_tag_stats"]["ratio"] < 0.30 or not mod_res["characterization_warnings"]:
+            return False, f"Dialogue emotion-tag check failed: {mod_res['dialogue_emotion_tag_stats']} / {mod_res['characterization_warnings']}"
+
         # 3. export_book.py (--list-templates, 3-layer txt, legacy flat txt, PDF AUTHOR_REQUIRED)
         r = run_py("export_book.py", ["--list-templates"])
         if r.returncode != 0 or "classic-book" not in r.stdout:

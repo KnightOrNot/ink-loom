@@ -7,11 +7,13 @@ Cross-platform (Windows / macOS / Linux):
   - Checks metrics against 03-micro/metrics.json (or legacy metrics.json).
   - Merges built-in ai_cliches.json with optional local ink-loom.cliches.local.json.
   - Checks structural monotony (repeated openers, uniform sentence streaks, nested 'de' stacks).
-  - Enhanced 0-token static checks:
+  - Enhanced 0-token static checks (100% genre-agnostic, zero single-book wordlists):
       1. Punctuation balance, half-width leakage, and unanchored dialogue runs.
       2. Character name near-miss typo / confusion radar (auto-reads 01-macro/characters.md).
       3. Sliding-window local repetition radar (500-char window, 2-4 char CJK n-grams).
       4. Timeline & distance anchor pre-check (auto-cross-checks 02-meso/timeline-state.md).
+      5. Pure dynamic cross-chapter fatigue radar (auto-scans previous N chapters in same folder).
+      6. Generic Chinese dialogue emotion-tag ratio check (grammar-level, cross-genre).
 """
 
 from __future__ import annotations
@@ -91,6 +93,9 @@ REP_STOPWORDS = TYPO_COMMON_BIGRAMS | {
     "半步", "半寸", "半息", "半天", "半响", "半张", "半截", "半个", "几分", "几步", "几息", "几人",
     "个人", "人们", "地方", "那里", "这里", "哪儿", "这儿", "那儿", "里面", "外面", "上面", "下面",
     "前面", "后面", "旁边", "中间", "左右", "前后", "上下", "内外", "里外", "角落", "边缘", "远处",
+    "底下", "头上", "脚底", "顶上", "桌上", "台上", "台下", "台心", "桥头", "坡上", "坡下", "山上", "山下",
+    "东侧", "西侧", "南侧", "北侧", "左侧", "右侧", "东面", "西面", "南面", "北面", "东头", "西头", "南头", "北头",
+    "门边", "窗边", "墙边", "桌边", "床边", "岸边", "河边", "路边", "街边", "身侧", "身边", "手边",
     "手里", "手上", "手中", "脚下", "脚边", "身上", "身侧", "身边", "耳边", "耳畔", "眼底", "眼中",
     "眼里", "眉心", "眉梢", "眉眼", "鼻息", "唇边", "指尖", "指节", "掌心", "虎口", "手腕", "胳膊",
     "肩头", "胸口", "后背", "腰间", "袖口", "袖底", "衣袖", "衣襟", "裙摆", "下摆", "衣角",
@@ -139,6 +144,15 @@ COUNTDOWN_RE = re.compile(r"(?:剩|余|还有|距[^，。；]{1,10}(?:剩|余|�
 DISTANCE_RE = re.compile(r"[0-9一二三四五六七八九十百千万两几半]+(?:余|来)?[里丈尺步]")
 
 HALF_WIDTH_PUNCT_RE = re.compile(r"[\u4e00-\u9fff][,?!;:]|[,?!;:][\u4e00-\u9fff]|[\u4e00-\u9fff]\.(?![\.\d])")
+
+# Genre-agnostic Chinese dialogue emotion-tag grammar patterns (works for ancient & modern fiction alike)
+DIALOGUE_EMOTION_TAG_RE = re.compile(
+    r"(?:"
+    r"(?:冷冷|淡淡|轻轻|低低|沉沉|平静|冷漠|温和|冷硬|冰冷|沙哑|无奈|讽刺|嘲弄|嗤笑|冷笑|轻笑|淡笑|木然|面无表情)地?\s*(?:说|道|问|答|喝|叹|笑|开口|回|接|补|喊|叫|嘀咕|呢喃|反问|追问|低语|应)"
+    r"|(?:冷|淡|轻|低|沉|柔|平|闷|寒)声(?:说|道|问|答|喝|叹|回|接|反问|追问|开口|应)?"
+    r"|(?:声音|语气|嗓音)(?:极|很|颇|略|微|稍|竟|却|仍|依旧|异常|十分|格外)?(?:冰冷|冷硬|冷淡|冷冽|冷漠|低沉|沙哑|平淡|平静|轻柔|微颤|发颤|僵硬|轻飘|发冷|发沉|温和|淡漠|急促|干涩|阴沉|发抖|柔和)"
+    r")"
+)
 
 
 def read_utf8(file_path: Path) -> str:
@@ -507,9 +521,171 @@ def check_timeline_anchors(
     return anchors
 
 
+def extract_prose_lines(file_path: Path) -> List[Tuple[int, str]]:
+    all_lines = read_utf8(file_path).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    start_idx = 0
+    if len(all_lines) > 1 and all_lines[0].strip() == "---":
+        for k in range(1, len(all_lines)):
+            if all_lines[k].strip() == "---":
+                start_idx = k + 1
+                break
+    prose: List[Tuple[int, str]] = []
+    for i in range(start_idx, len(all_lines)):
+        trimmed = all_lines[i].strip()
+        if not trimmed or SCENE_BREAK_RE.match(trimmed) or is_chapter_heading(trimmed):
+            continue
+        cleaned = strip_inline_markdown(trimmed)
+        if cleaned:
+            prose.append((i + 1, cleaned))
+    return prose
+
+
+def _chapter_natural_key(path: Path) -> str:
+    return re.sub(r"\d+", lambda m: m.group(0).zfill(8), path.stem).lower()
+
+
+def find_recent_chapters(chapter_path: Path, count: int) -> List[Path]:
+    """Return up to `count` immediately preceding chapter .md/.txt files in the same folder."""
+    if count <= 0:
+        return []
+    parent = chapter_path.parent
+    if not parent.is_dir():
+        return []
+    siblings = sorted(
+        (
+            p
+            for p in parent.iterdir()
+            if p.is_file()
+            and p.suffix.lower() in (".md", ".txt")
+            and p.name.lower() != "readme.md"
+        ),
+        key=_chapter_natural_key,
+    )
+    resolved_target = chapter_path.resolve()
+    try:
+        idx = next(i for i, p in enumerate(siblings) if p.resolve() == resolved_target)
+    except StopIteration:
+        return []
+    start = max(0, idx - count)
+    return siblings[start:idx]
+
+
+def extract_chapter_ngrams(prose_lines: List[Tuple[int, str]], domain_terms: Set[str]) -> Counter[str]:
+    """Count non-domain, non-stopword 2-4 char CJK n-grams inside a single chapter."""
+    counts: Counter[str] = Counter()
+    for _, text in prose_lines:
+        for run in CJK_RUN_RE.findall(text):
+            rlen = len(run)
+            if rlen < 2:
+                continue
+            for n in (2, 3, 4):
+                if rlen < n:
+                    continue
+                for i in range(rlen - n + 1):
+                    gram = run[i : i + n]
+                    if gram in REP_STOPWORDS or gram in domain_terms:
+                        continue
+                    if gram[0] in REP_STOPWORDS_CHARS or gram[-1] in REP_STOPWORDS_CHARS:
+                        continue
+                    if len(gram) == 2 and gram[0] == gram[1]:
+                        continue
+                    counts[gram] += 1
+    return counts
+
+
+def check_cross_chapter_fatigue(
+    current_prose: List[Tuple[int, str]],
+    recent_files: List[Path],
+    domain_terms: Set[str],
+) -> Tuple[List[Dict], int]:
+    """Purely dynamic, zero-hardcoded-wordlist radar for phrases overused across consecutive chapters."""
+    if len(recent_files) < 2:
+        return [], 0
+
+    prev_counts = [extract_chapter_ngrams(extract_prose_lines(rf), domain_terms) for rf in recent_files]
+    curr_counts = extract_chapter_ngrams(current_prose, domain_terms)
+    all_counts = prev_counts + [curr_counts]
+    ch_labels = [rf.stem for rf in recent_files] + ["current"]
+
+    candidates: List[Dict] = []
+    for gram, curr_c in curr_counts.items():
+        if curr_c < 2:
+            continue
+        prev_ge2 = sum(1 for pc in prev_counts if pc.get(gram, 0) >= 2)
+        chapters_with_hit = sum(1 for c in all_counts if c.get(gram, 0) >= 1)
+        total_c = sum(c.get(gram, 0) for c in all_counts)
+        if prev_ge2 >= 2 or (total_c >= 8 and chapters_with_hit >= 3):
+            per_ch = {lbl: c.get(gram, 0) for lbl, c in zip(ch_labels, all_counts) if c.get(gram, 0) > 0}
+            candidates.append(
+                {
+                    "phrase": gram,
+                    "current_count": curr_c,
+                    "total_count": total_c,
+                    "chapters_hit": chapters_with_hit,
+                    "window_size": len(all_counts),
+                    "breakdown": per_ch,
+                }
+            )
+
+    # Suppress shorter sub-phrases completely explained by a longer flagged phrase with same/higher total
+    candidates.sort(key=lambda x: (-len(x["phrase"]), -x["total_count"], x["phrase"]))
+    kept: List[Dict] = []
+    for cand in candidates:
+        p = cand["phrase"]
+        if any(p in k["phrase"] and k["total_count"] >= cand["total_count"] for k in kept):
+            continue
+        kept.append(cand)
+
+    kept.sort(key=lambda x: (-x["total_count"], -x["chapters_hit"], -len(x["phrase"]), x["phrase"]))
+    kept = kept[:10]
+
+    med_add = 0
+    for item in kept:
+        if item["total_count"] >= 16 and item["current_count"] >= 4:
+            item["severity"] = "MED"
+            med_add += 1
+        else:
+            item["severity"] = "INFO"
+    return kept, med_add
+
+
+def check_dialogue_emotion_tags(prose_lines: List[Tuple[int, str]]) -> Tuple[Dict, List[str], int]:
+    """Check what share of dialogue paragraphs rely on generic Chinese emotion-adverb speech tags."""
+    dlg_paras = 0
+    tagged_paras = 0
+    sample_lines: List[str] = []
+    for ln, text in prose_lines:
+        if not DIALOGUE_RE.search(text):
+            continue
+        dlg_paras += 1
+        narration = DIALOGUE_RE.sub(" ", text)
+        m = DIALOGUE_EMOTION_TAG_RE.search(narration)
+        if m:
+            tagged_paras += 1
+            if len(sample_lines) < 6:
+                sample_lines.append(f"L{ln}:{m.group(0)}")
+    ratio = round(tagged_paras / dlg_paras, 4) if dlg_paras > 0 else 0.0
+    stats = {
+        "dialogue_paragraphs": dlg_paras,
+        "emotion_tagged_paragraphs": tagged_paras,
+        "ratio": ratio,
+        "samples": sample_lines,
+    }
+    warnings: List[str] = []
+    med_add = 0
+    if dlg_paras >= 6 and ratio >= 0.30:
+        med_add += 1
+        sample_str = ", ".join(sample_lines)
+        warnings.append(
+            f"[MED] Emotion-tagged speech guides cover {ratio*100:.1f}% ({tagged_paras}/{dlg_paras}) of dialogue paragraphs "
+            f"(>=30% threshold). Vary via dialogue rhythm, unexpected choices, or attention shifts: {sample_str}"
+        )
+    return stats, warnings, med_add
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Quantitative style, AI-cliche, punctuation, typo, repetition & timeline linter for novel chapters."
+        description="Quantitative style, AI-cliche, punctuation, typo, repetition, fatigue & timeline linter for novel chapters."
     )
     parser.add_argument("--chapter", required=True, help="Path to chapter .md or .txt file")
     parser.add_argument("--metrics", default="", help="Optional path to metrics.json")
@@ -517,6 +693,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--cliches", default="", help="Optional path to ai_cliches.json")
     parser.add_argument("--local-cliches", default="", help="Optional path to local cliches JSON")
     parser.add_argument("--book-dir", default="", help="Optional book root dir (auto-inferred when omitted)")
+    parser.add_argument("--recent-chapters", type=int, default=3, help="Preceding chapters to scan for dynamic fatigue (default: 3; 0 disables)")
     parser.add_argument("--json", action="store_true", help="Output structured JSON")
     args = parser.parse_args(argv)
 
@@ -561,22 +738,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     characters_md = find_book_file(book_dir, "01-macro/characters.md", "01-characters.md")
     timeline_md = find_book_file(book_dir, "02-meso/timeline-state.md", "05-timeline-state.md")
 
-    all_lines = read_utf8(chapter_path).replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    start_idx = 0
-    if len(all_lines) > 1 and all_lines[0].strip() == "---":
-        for k in range(1, len(all_lines)):
-            if all_lines[k].strip() == "---":
-                start_idx = k + 1
-                break
-
-    prose_lines: List[Tuple[int, str]] = []
-    for i in range(start_idx, len(all_lines)):
-        trimmed = all_lines[i].strip()
-        if not trimmed or SCENE_BREAK_RE.match(trimmed) or is_chapter_heading(trimmed):
-            continue
-        cleaned = strip_inline_markdown(trimmed)
-        if cleaned:
-            prose_lines.append((i + 1, cleaned))
+    prose_lines = extract_prose_lines(chapter_path)
 
     para_lengths: List[float] = []
     sentence_lengths: List[float] = []
@@ -718,6 +880,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     rep_warnings, r_med = check_local_repetition(prose_lines, domain_terms)
     med_issues += r_med
 
+    recent_files = find_recent_chapters(chapter_path, args.recent_chapters)
+    fatigue_hits, f_med = check_cross_chapter_fatigue(prose_lines, recent_files, domain_terms)
+    med_issues += f_med
+
+    dlg_tag_stats, char_warnings, c_med = check_dialogue_emotion_tags(prose_lines)
+    med_issues += c_med
+
     timeline_anchors = check_timeline_anchors(prose_lines, timeline_md)
 
     # Metric target checks
@@ -779,6 +948,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "local_cliches_loaded": local_cliches_path is not None,
         "characters_loaded": len(char_names),
         "timeline_loaded": timeline_md is not None,
+        "recent_chapters_scanned": [p.name for p in recent_files],
         "metrics": {
             "total_non_ws_chars": total_chars,
             "paragraph_count": len(para_lengths),
@@ -796,6 +966,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         "punctuation_warnings": punct_warnings,
         "name_typo_warnings": typo_warnings,
         "local_repetition_warnings": rep_warnings,
+        "cross_chapter_fatigue": fatigue_hits,
+        "dialogue_emotion_tag_stats": dlg_tag_stats,
+        "characterization_warnings": char_warnings,
         "timeline_anchors": timeline_anchors,
     }
 
@@ -811,6 +984,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         extras.append(f"CharsDB: {len(char_names)}")
     if timeline_md is not None:
         extras.append("TimelineDB: loaded")
+    if recent_files:
+        extras.append(f"RecentCh: {len(recent_files)}")
     extra_str = (" | " + " | ".join(extras)) if extras else ""
     print(
         f"Metrics -> Chars: {total_chars} | SentMed: {sent_median} | ParaMed: {para_median} "
@@ -842,6 +1017,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     if rep_warnings:
         print("\n[Local Repetition Radar]")
         for w in rep_warnings:
+            print(f"  - {w}")
+    if fatigue_hits:
+        print("\n[Cross-Chapter Fatigue Radar]")
+        for item in fatigue_hits:
+            bd = ", ".join(f"{k}:{v}" for k, v in item["breakdown"].items())
+            print(
+                f"  - [{item['severity']}] '{item['phrase']}' across {item['chapters_hit']}/{item['window_size']} ch "
+                f"(total={item['total_count']}, cur={item['current_count']}): {bd}"
+            )
+    if char_warnings:
+        print("\n[Characterization & Emotion Checks]")
+        for w in char_warnings:
             print(f"  - {w}")
     if timeline_anchors:
         new_items = [a for a in timeline_anchors if a["status"] == "new"]
