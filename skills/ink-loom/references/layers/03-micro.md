@@ -24,7 +24,7 @@
 
 ## 2. 正文起草 → 量化体检 → 独立审校闭环
 
-1. **起草**：按当章细纲（含 `[人物显影点]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。起草时对照 `01-macro/characters.md` 核心角色的「情绪五态反应谱」「分卷关系温度表」与活跃重要配角的「顺风↔破防两态 / 非主角切面」，结合本卷限定配角的「独立小算盘 / 职业滤镜」与过场人物快写三元组，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具），避免靠机械重复动作或情绪副词标签凑字数。
+1. **起草**：按当章细纲（含 `[人物显影点]` 及可选 `[本章必立建制]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。起草时对照 `01-macro/characters.md` 核心角色的「情绪五态反应谱」「分卷关系温度表」与活跃重要配角的「顺风↔破防两态 / 非主角切面」，结合本卷限定配角的「独立小算盘 / 职业滤镜」与过场人物快写三元组，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具；允许单场内承担气口与静动反差的器物节拍弧），避免靠跨章机械重复动作或情绪副词标签凑字数。
 2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 的本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章执行标点闭合、角色错别字、局部口癖、**残差过滤与 `[人物]` 加权的跨章冷却雷达（纯 `[INFO]` 提示）**、**通用对话情绪标签占比**与时空锚点初筛，0 token 消耗）：
    ```bash
    python "<skill_dir>/scripts/style_lint.py" \
@@ -32,7 +32,7 @@
      --profile-dir "<profile_dir>"
    ```
 3. **独立审校门禁（10 项全检 + 《审校核对简报》）**：
-   - 逐条对照 [anti-ai-checklist.md](../anti-ai-checklist.md) 全部 **10 项**（含末三段门禁、空间拓扑/距离/在场人物、时间线/耗时/信息差防火墙、汉语自然顺口度与防指标反噬），并核验热文件 `ink-loom.lessons.local.md` 红线；
+   - 逐条对照 [anti-ai-checklist.md](../anti-ai-checklist.md) 全部 **10 项**（含末三段门禁、空间拓扑/距离/在场人物、时间线/耗时/信息差防火墙、汉语自然顺口度与防指标反噬），遵循**「先认功能、再动手术」防过杀原则**与**双维删减测试（认知维 + 节奏气口维）**，保护开篇建制信息及单场器物节拍弧（仅查物理连贯），并核验热文件 `ink-loom.lessons.local.md` 红线；
    - 按 [editorial-audit.md](../editorial-audit.md) 在对话中显式输出本章《审校核对简报》（时间耗时、空间与人物进出、道具与信息边界、朗读顺口度 2–5 处挑刺改写、历史坑点回归与拟沉淀经验）；
    - **批量连写、重大转折章或高潮章**：若环境支持只读子代理委派（如 `invoke_subagent`），优先派发独立只读审校子代理按 `editorial-audit.md` 协议排查 `[BLOCKER]` 与 `[POLISH]`；
    - **顺口度最高原则**：严禁为凑 `style_lint.py` 数字硬切碎句或硬换怪词；修复后重跑 `style_lint.py`，确认返回 `PASS`（或全部 `HIGH` 清零且核心指标合理）。
