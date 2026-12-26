@@ -85,6 +85,7 @@
 3. **`03-foreshadowing.md`**：新增本章埋下的伏笔，推进或标红已回收的伏笔。
 4. **`05-timeline-state.md`**：同步本章起止日期/时辰、倒计时加减、新增地理距离与通行耗时锚点、关键道具/交通工具流转、伤势易容与角色信息差防火墙。
 5. **个人经验沉淀（热/冷分离，私有不上传）**：若本章审校或用户反馈暴露出可跨章/跨书复用的规律，按 [editorial-audit.md](./editorial-audit.md) 第 5 节执行：完整 `[L-NNN]` 正反例写入冷档案 `ink-loom.lessons-cases.local.md`；`频次 >= 2` 或用户强调的规则以单行形式晋升至热文件 `ink-loom.lessons.local.md`（满 15 条执行满额淘汰）；可用正则固定拦截的禁用词/口癖直接写入 `ink-loom.cliches.local.json`（工作区缺失对应文件时自动从 `<skill_dir>/resources/` 模板初始化，严禁写入 `<skill_dir>`）。
+6. **`knowledge/` 临时考据反哺（按需，私有不上传）**：若本章细纲或起草阶段曾为剧情真实性临时联网考据了具跨书复用价值的传统制度、礼俗、器物、本草或典故，顺手按 [knowledge-extraction.md](./knowledge-extraction.md) 精简回写至对应 `knowledge/01`–`07` 分档并刷新 `knowledge/INDEX.md`（严禁塞入单书虚构设定）。
 
 ---
 

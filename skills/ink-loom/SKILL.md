@@ -102,4 +102,5 @@ description: >-
 - 阅读流程手册：[传统文化知识库SOP](./references/knowledge-extraction.md)
 - 运行母题扫描脚本：[scan_knowledge.ps1](./scripts/scan_knowledge.ps1)（配合公有领域种子词典 [knowledge_seeds.json](./resources/knowledge_seeds.json)）
 - 参考空模板：[knowledge-templates/INDEX.md](./resources/knowledge-templates/INDEX.md) 与 [topic-template.md](./resources/knowledge-templates/topic-template.md)
+- **四大扩张方式**：① 新语料增量差集（`scan_knowledge.ps1 -KnowledgeDir "knowledge" -NewOnly`，仅考据 `[NEW]` 线索）；② 已有词条谱系拓展（由点及面补全完整家族，每位成员 1 句精简概括特点）；③ 分批将 `[待进一步联网深考]` 升级为 `[已联网考据]`；④ 写作中临时考据在 Phase 5 顺手反哺入库。
 - **Research-First 与原创性红线**：**严禁依据小说改编内容建库**！参考小说仅作触发线索点；扫描提取候选名词后必须脱离小说正文，主动通过联网搜索（`search_web`）与权威典籍考据真实历史背景、断代演变（先秦/两汉原貌 vs 后世民俗/二创）、关联体系（由点及面）与史实勘误后再落盘（无法联网时须标 `[待联网考据]`）；产出全部落在工作区私有目录 `knowledge/`。

@@ -5,12 +5,15 @@
     Pure ASCII PowerShell 5.1+ script (safe without BOM).
     Auto-detects UTF-8 BOM / UTF-16 LE / UTF-16 BE / strict UTF-8 / GB18030,
     scans a single .txt file or directory recursively against knowledge_seeds.json,
+    optionally diffs matches against an existing knowledge/ directory (-KnowledgeDir / -NewOnly),
     and outputs categorized term frequencies as Markdown/text or JSON.
 #>
 param(
     [Parameter(Mandatory = $true)]
     [string]$CorpusPath,
     [string]$SeedsPath = "",
+    [string]$KnowledgeDir = "",
+    [switch]$NewOnly,
     [int]$MinCount = 1,
     [int]$TopPerCategory = 40,
     [string]$OutputPath = "",
@@ -89,6 +92,32 @@ if (-not (Test-Path -LiteralPath $SeedsPath -PathType Leaf)) {
     exit 1
 }
 
+$hasKnowledgeDir = $false
+$resolvedKnowledgeDir = ""
+$knowledgeFileCount = 0
+$existingIndexText = ""
+if (-not [string]::IsNullOrEmpty($KnowledgeDir)) {
+    $resolvedKnowledgeDir = Resolve-FullPath -Path $KnowledgeDir
+    if (-not (Test-Path -LiteralPath $resolvedKnowledgeDir -PathType Container)) {
+        Write-Error "KnowledgeDir not found: $resolvedKnowledgeDir"
+        exit 1
+    }
+    $hasKnowledgeDir = $true
+    $idxSb = New-Object System.Text.StringBuilder
+    $kFiles = @(Get-ChildItem -LiteralPath $resolvedKnowledgeDir -Filter "*.md" -File | Where-Object { $_.Name -ine "INDEX.md" } | Sort-Object Name)
+    $knowledgeFileCount = $kFiles.Count
+    foreach ($kf in $kFiles) {
+        $kRaw = Read-Utf8NoBom -FilePath $kf.FullName
+        foreach ($hm in [regex]::Matches($kRaw, '(?m)^##\s+([^\r\n]+)')) {
+            [void]$idxSb.AppendLine($hm.Groups[1].Value)
+        }
+        foreach ($bm in [regex]::Matches($kRaw, '\*\*([^*\r\n]{1,40})\*\*')) {
+            [void]$idxSb.AppendLine($bm.Groups[1].Value)
+        }
+    }
+    $existingIndexText = $idxSb.ToString()
+}
+
 $targetFiles = New-Object System.Collections.Generic.List[System.IO.FileInfo]
 if (Test-Path -LiteralPath $CorpusPath -PathType Container) {
     $found = @(Get-ChildItem -LiteralPath $CorpusPath -Filter "*.txt" -File -Recurse | Sort-Object FullName)
@@ -138,30 +167,53 @@ foreach ($cat in $seedsObj.categories) {
             if (-not $termSet.Add($term)) { continue }
             $count = ([regex]::Matches($fullText, [regex]::Escape($term))).Count
             if ($count -ge $MinCount) {
+                $isExisting = ($hasKnowledgeDir -and $existingIndexText.Contains($term))
                 $hits.Add(@{
-                    term  = $term
-                    count = $count
+                    term   = $term
+                    count  = $count
+                    exists = $isExisting
                 })
             }
         }
     }
-    $sortedHits = @($hits | Sort-Object @{ Expression = { $_.count }; Descending = $true }, @{ Expression = { $_.term }; Ascending = $true })
-    $totalUnique = $sortedHits.Count
-    if ($TopPerCategory -gt 0 -and $sortedHits.Count -gt $TopPerCategory) {
-        $sortedHits = @($sortedHits | Select-Object -First $TopPerCategory)
+    $sortedAll = @($hits | Sort-Object @{ Expression = { $_.count }; Descending = $true }, @{ Expression = { $_.term }; Ascending = $true })
+    $totalUnique = $sortedAll.Count
+    $allNew = @($sortedAll | Where-Object { -not $_.exists })
+    $allExisting = @($sortedAll | Where-Object { $_.exists })
+    $newCount = $allNew.Count
+    $existingCount = $allExisting.Count
+
+    $displayAll = $sortedAll
+    $displayNew = $allNew
+    $displayExisting = $allExisting
+    if ($TopPerCategory -gt 0) {
+        if ($displayAll.Count -gt $TopPerCategory) { $displayAll = @($displayAll | Select-Object -First $TopPerCategory) }
+        if ($displayNew.Count -gt $TopPerCategory) { $displayNew = @($displayNew | Select-Object -First $TopPerCategory) }
+        if ($displayExisting.Count -gt $TopPerCategory) { $displayExisting = @($displayExisting | Select-Object -First $TopPerCategory) }
     }
-    $catResults.Add(@{
-        id          = [string]$cat.id
-        file        = [string]$cat.file
-        label       = [string]$cat.label
-        matched     = $totalUnique
-        terms       = $sortedHits
-    })
+
+    $catEntry = @{
+        id       = [string]$cat.id
+        file     = [string]$cat.file
+        label    = [string]$cat.label
+        matched  = $totalUnique
+        terms    = $(if ($NewOnly -and $hasKnowledgeDir) { $displayNew } else { $displayAll })
+    }
+    if ($hasKnowledgeDir) {
+        $catEntry["new_count"] = $newCount
+        $catEntry["existing_count"] = $existingCount
+        $catEntry["new_terms"] = $displayNew
+        $catEntry["existing_terms"] = $displayExisting
+    }
+    $catResults.Add($catEntry)
 }
 
 $payload = @{
     corpus_path       = $CorpusPath
     seeds_path        = $SeedsPath
+    knowledge_dir     = $resolvedKnowledgeDir
+    knowledge_files   = $knowledgeFileCount
+    new_only          = [bool]$NewOnly
     file_count        = $targetFiles.Count
     total_chars       = $totalChars
     min_count         = $MinCount
@@ -180,15 +232,32 @@ if ($Json) {
     foreach ($fs in $fileSummaries) {
         [void]$sb.AppendLine("  - $($fs.name) [$($fs.encoding), $($fs.chars) chars]")
     }
+    if ($hasKnowledgeDir) {
+        [void]$sb.AppendLine("- KnowledgeDir: ``$resolvedKnowledgeDir`` ($knowledgeFileCount topic file(s), NewOnly: $([bool]$NewOnly))")
+    }
     [void]$sb.AppendLine("- MinCount: $MinCount | TopPerCategory: $TopPerCategory")
     [void]$sb.AppendLine("")
     foreach ($cr in $catResults) {
-        [void]$sb.AppendLine("## $($cr.label) (``$($cr.file)``, matched: $($cr.matched))")
-        if (@($cr.terms).Count -eq 0) {
-            [void]$sb.AppendLine("- (no matches >= $MinCount)")
+        if ($hasKnowledgeDir) {
+            [void]$sb.AppendLine("## $($cr.label) (``$($cr.file)``, matched: $($cr.matched) | new: $($cr.new_count) | existing: $($cr.existing_count))")
+            if (@($cr.new_terms).Count -eq 0) {
+                [void]$sb.AppendLine("- [NEW] (none)")
+            } else {
+                $newPairs = @($cr.new_terms | ForEach-Object { "$($_.term) ($($_.count))" })
+                [void]$sb.AppendLine("- [NEW] " + ($newPairs -join ", "))
+            }
+            if ((-not $NewOnly) -and @($cr.existing_terms).Count -gt 0) {
+                $exPairs = @($cr.existing_terms | ForEach-Object { "$($_.term) ($($_.count))" })
+                [void]$sb.AppendLine("- [EXISTS] " + ($exPairs -join ", "))
+            }
         } else {
-            $pairs = @($cr.terms | ForEach-Object { "$($_.term) ($($_.count))" })
-            [void]$sb.AppendLine("- " + ($pairs -join ", "))
+            [void]$sb.AppendLine("## $($cr.label) (``$($cr.file)``, matched: $($cr.matched))")
+            if (@($cr.terms).Count -eq 0) {
+                [void]$sb.AppendLine("- (no matches >= $MinCount)")
+            } else {
+                $pairs = @($cr.terms | ForEach-Object { "$($_.term) ($($_.count))" })
+                [void]$sb.AppendLine("- " + ($pairs -join ", "))
+            }
         }
         [void]$sb.AppendLine("")
     }

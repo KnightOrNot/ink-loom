@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.1 (2026-12-26) — 知识库四大扩张体系与增量差集扫描
+- **脚本支持增量差集扫描**：`scripts/scan_knowledge.ps1` 新增 `-KnowledgeDir` 与 `-NewOnly` 参数，自动索引已有 `knowledge/01`–`07` 的词条标题与加粗谱系成员名，按 `[NEW]` / `[EXISTS]` 分类输出（JSON 同步返回 `new_count`、`existing_count`、`new_terms`、`existing_terms`），保持纯 ASCII 与无 `-KnowledgeDir` 时的完全向后兼容。
+- **成文化四大扩张路径**：在 `references/knowledge-extraction.md`、`SKILL.md` 与 `references/longform-workflow.md`（Phase 5 第 6 步）正式确立：① 新语料增量差集扩张；② 基于已有词条的谱系拓展（1 句/成员精简法）；③ 分批将 `[待进一步联网深考]` 升级为 `[已联网考据]`；④ 写作中临时考据顺手反哺入库。
+- **文档同步**：更新 `skills/ink-loom/README.md`、`README.md` 与 `README.zh-CN.md`。
+
 ## v0.5.0 (2026-12-26) — 传统文化与典故知识库（Research-First 考据 + 低 Token 按需检索，Mode E）
 - **新增母题线索扫描脚本与种子词库**：新增纯 ASCII 脚本 `scripts/scan_knowledge.ps1`（自动识别 UTF-8 / UTF-16 / GB18030，支持单文件或目录递归扫描、`-Json` 与 `-OutputPath`）与公有领域候选母题种子词库 `resources/knowledge_seeds.json`（按传统文化学科通识划分为 7 大通用分档：`01-mythology` 神话、`02-beasts-lore` 瑞兽志怪、`03-religion-thought` 儒释道数术、`04-folklore-calendar` 民俗历法、`05-history-institutions` 史地制度礼器、`06-material-culture` 器物衣食、`07-classics-allusions` 典籍典故）。
 - **确立 Research-First 考据建库规范与模板**：新增 `references/knowledge-extraction.md` 及 `resources/knowledge-templates/{INDEX.md,topic-template.md}`——明确**严禁依据小说改编内容建库**（小说仅作触发线索点），必须脱离小说正文后通过联网搜索与权威典籍考据真实历史背景、断代演变（先秦/两汉原貌 vs 后世民俗/二创）、关联体系（由点及面）及史实勘误，采用 5 字段结构并显式标注 `[已联网考据 / 待联网考据]`；同时严格执行「低 Token 按需检索协议」。

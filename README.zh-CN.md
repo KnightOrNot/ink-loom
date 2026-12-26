@@ -23,7 +23,7 @@
    - **默认 `.txt`**：`export_book.ps1` 未限定格式时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并分章 `.md`（向后兼容扁平 `chapters/chNNN.md`），自动剥离 YAML frontmatter 与行内 Markdown 格式符（同时保留场景分隔线），导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
    - **可选模板 `.pdf`**：显式指定 `-Format pdf` 时调用 Windows 原生 Edge/Chrome 无头渲染成书（极简封面仅含书名与本地保存的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman、首行缩进 2 字符、1.5 倍行距、段后 6 磅，零 Python/LaTeX 依赖），内置 4 套含样例预览图的模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义模板。
 5. **传统文化与典故知识库（Mode E，Research-First 考据驱动）**
-   - `scan_knowledge.ps1` + `knowledge_seeds.json` 仅将 `corpus/` 参考小说视作**线索点（非知识依据）**；提取候选名词后脱离小说正文，通过联网检索与权威典籍考据真实历史背景、断代演变、关联体系及常见改编误区勘误。
+   - `scan_knowledge.ps1` + `knowledge_seeds.json` 仅将 `corpus/` 参考小说视作**线索点（非知识依据）**，支持 `-KnowledgeDir` / `-NewOnly` 增量差集扫描；脱离小说正文联网考据真实历史背景、断代演变与史实勘误，并内置「新语料增量差集 / 谱系拓展 / 分批深考升级 / 写作临时考据反哺」四大扩张方式。
    - 落在工作区私有目录 `knowledge/`（轻量 `INDEX.md` + 7 大传统文化学科通识分档 `01-mythology.md`–`07-classics-allusions.md`，已 `.gitignore`），支持跨题材低 Token 按需检索。
 
 ---
