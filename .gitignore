@@ -3,6 +3,7 @@ ink-loom.local.json
 ink-loom.lessons.local.md
 ink-loom.lessons-cases.local.md
 ink-loom.cliches.local.json
+knowledge/
 corpus/*.txt
 corpus/*.epub
 corpus/**/*.txt

@@ -16,6 +16,9 @@
 4. **多格式整本导出（Mode D）**
    - **默认 `.txt`**：`export_book.ps1` 未指定 `-Format` 时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并正文（向后兼容扁平 `chapters/chNNN.md`），剥离 YAML frontmatter 与 Markdown 格式符，导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
    - **可选模板 `.pdf`**：显式传入 `-Format pdf` 时，调用本机 Edge/Chrome 无头引擎渲染成书（极简封面仅含书名与本地配置的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman 1.5 倍行距 / 段后 6 磅），内置 4 套带样例图预览的模板（`classic-book` / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义扩展。
+5. **传统文化与典故知识库（Mode E，Research-First）**
+   - `scan_knowledge.ps1` + `knowledge_seeds.json` 仅从 `corpus/` 提取候选名词**线索点**；脱离小说正文后通过联网检索与权威典籍考据真实历史背景、断代演变、关联体系与史实勘误（严禁把小说改编内容直接写入知识库）。
+   - 产出落在工作区私有目录 `knowledge/`（轻量 `INDEX.md` + 7 大通用传统文化学科分档 `01`–`07`，已 `.gitignore`），写作时先查索引按需取用 1–3 个词条，避免 token 膨胀。
 
 ## 推荐工作区布局
 
@@ -24,6 +27,7 @@ YourNovelWorkspace/
 ├── corpus/                 # [本地私有] 放入喜欢的参考 .txt 小说
 ├── profiles/               # [本地私有] 提取出的个人风格档案（含 examples/）
 ├── books/                  # [本地私有] 长篇工程、章节草稿与导出成品
+├── knowledge/              # [本地私有] 传统文化与典故知识库（INDEX.md + 主题分档）
 ├── ink-loom.lessons.local.md       # [本地私有] 热红线（<=15 条单行，恒定低 Token）
 ├── ink-loom.lessons-cases.local.md # [本地私有] 冷档案（完整正反例与归档，按需检索）
 ├── ink-loom.cliches.local.json     # [本地私有] 个人禁用词正则（style_lint 自动合并）

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.0 (2026-12-26) — 传统文化与典故知识库（Research-First 考据 + 低 Token 按需检索，Mode E）
+- **新增母题线索扫描脚本与种子词库**：新增纯 ASCII 脚本 `scripts/scan_knowledge.ps1`（自动识别 UTF-8 / UTF-16 / GB18030，支持单文件或目录递归扫描、`-Json` 与 `-OutputPath`）与公有领域候选母题种子词库 `resources/knowledge_seeds.json`（按传统文化学科通识划分为 7 大通用分档：`01-mythology` 神话、`02-beasts-lore` 瑞兽志怪、`03-religion-thought` 儒释道数术、`04-folklore-calendar` 民俗历法、`05-history-institutions` 史地制度礼器、`06-material-culture` 器物衣食、`07-classics-allusions` 典籍典故）。
+- **确立 Research-First 考据建库规范与模板**：新增 `references/knowledge-extraction.md` 及 `resources/knowledge-templates/{INDEX.md,topic-template.md}`——明确**严禁依据小说改编内容建库**（小说仅作触发线索点），必须脱离小说正文后通过联网搜索与权威典籍考据真实历史背景、断代演变（先秦/两汉原貌 vs 后世民俗/二创）、关联体系（由点及面）及史实勘误，采用 5 字段结构并显式标注 `[已联网考据 / 待联网考据]`；同时严格执行「低 Token 按需检索协议」。
+- **隐私隔离与文档同步**：在 `.gitignore` 中忽略工作区私有目录 `knowledge/`，同步更新 `SKILL.md`、`references/longform-workflow.md` 与各处 `README`。
+
 ## v0.4.1 (2026-12-25) — 热/冷分离经验库、满额淘汰与 0 Token 本地词典
 - **热/冷物理分离（恒定低 Token）**：拆分开源模板为 `resources/lessons-template.md`（热文件 `ink-loom.lessons.local.md`，硬上限 15 条单行红线、仅常规写前与审校读取）与 `resources/lessons-cases-template.md`（冷档案 `ink-loom.lessons-cases.local.md`，存完整 `[L-NNN]` 正反例与归档，常规写章严禁通读），彻底避免多本书积累后的 token 膨胀与注意力稀释。
 - **题材过滤与满额淘汰**：热红线新增 `[通用]` / `[古风]` / `[现代]` 等题材标签与 `最近` 命中字段，按当前书题材过滤生效；热文件满 15 条后自动将「频次最低且近 2 卷未再复发」的旧条退回冷档案。

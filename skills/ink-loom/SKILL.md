@@ -27,6 +27,7 @@ description: >-
   - **热文件 `ink-loom.lessons.local.md`**（模板：[lessons-template.md](./resources/lessons-template.md)）：仅存 ≤ 15 条带题材标签的单行红线，写前与常规审校**只读本文件**；
   - **冷档案 `ink-loom.lessons-cases.local.md`**（模板：[lessons-cases-template.md](./resources/lessons-cases-template.md)）：存完整 `[L-NNN]` 正反例与归档，常规写章严禁通读；
   - **0 Token 词典 `ink-loom.cliches.local.json`**（模板：[local-cliches-template.json](./resources/local-cliches-template.json)）：个人禁用词/机械口癖正则，`style_lint.ps1` 自动合并扫描。
+- **传统文化与典故知识库（本地私有，低 Token 按需检索）**：工作区 `knowledge/` 目录（轻量索引 `INDEX.md` + 主题分档，已 `.gitignore`，**严禁写入 `<skill_dir>` 或上传远程**）；常规写章严禁全量读取，仅在世界观搭建或特定典故考据时先查 `INDEX.md` 再精准读取 1–3 个词条。
 
 ---
 
@@ -40,7 +41,7 @@ description: >-
 
 ---
 
-## 四大工作模式（按需加载对应文档）
+## 五大工作模式（按需加载对应文档）
 
 ### 模式 A：语料分析与风格提炼（Extract / Update Style）
 当用户提供参考 `.txt` 小说或要求更新风格档案时执行：
@@ -95,3 +96,10 @@ description: >-
   ```
   - 支持可选参数 `-Author`、`-AuthorConfigPath`、`-NoCover`、`-NoToc`、`-KeepHtml`、`-BrowserPath`。
   - **PDF 运行时说明**：通过 Windows 原生 Microsoft Edge 或 Google Chrome 无头打印渲染（零 Python/Node/LaTeX 外部依赖）；在受限终端沙箱中执行 PDF 渲染时可能需要使用沙箱外权限运行该单条导出命令。
+
+### 模式 E：传统文化与典故知识库提炼与检索（Extract & Query Knowledge）
+当用户希望从 `corpus/` 参考小说中整理中国传统神话、幽冥民俗、山海异兽、道佛法器或圣境地理知识，或在写作时考据典故时执行：
+- 阅读流程手册：[传统文化知识库SOP](./references/knowledge-extraction.md)
+- 运行母题扫描脚本：[scan_knowledge.ps1](./scripts/scan_knowledge.ps1)（配合公有领域种子词典 [knowledge_seeds.json](./resources/knowledge_seeds.json)）
+- 参考空模板：[knowledge-templates/INDEX.md](./resources/knowledge-templates/INDEX.md) 与 [topic-template.md](./resources/knowledge-templates/topic-template.md)
+- **Research-First 与原创性红线**：**严禁依据小说改编内容建库**！参考小说仅作触发线索点；扫描提取候选名词后必须脱离小说正文，主动通过联网搜索（`search_web`）与权威典籍考据真实历史背景、断代演变（先秦/两汉原貌 vs 后世民俗/二创）、关联体系（由点及面）与史实勘误后再落盘（无法联网时须标 `[待联网考据]`）；产出全部落在工作区私有目录 `knowledge/`。

@@ -22,6 +22,9 @@
 4. **多格式整本导出（Mode D）**
    - **默认 `.txt`**：`export_book.ps1` 未限定格式时默认递归扫描 `chapters/volNN/chNNN.md` 并按自然卷序与章节号合并分章 `.md`（向后兼容扁平 `chapters/chNNN.md`），自动剥离 YAML frontmatter 与行内 Markdown 格式符（同时保留场景分隔线），导出 UTF-8 / UTF-8 BOM / GB18030 `.txt`。
    - **可选模板 `.pdf`**：显式指定 `-Format pdf` 时调用 Windows 原生 Edge/Chrome 无头渲染成书（极简封面仅含书名与本地保存的作者名、可跳转超链接目录、分卷独立成页、正文统一宋体 + Times New Roman、首行缩进 2 字符、1.5 倍行距、段后 6 磅，零 Python/LaTeX 依赖），内置 4 套含样例预览图的模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`），并支持工作区 `templates/pdf/<name>/` 自定义模板。
+5. **传统文化与典故知识库（Mode E，Research-First 考据驱动）**
+   - `scan_knowledge.ps1` + `knowledge_seeds.json` 仅将 `corpus/` 参考小说视作**线索点（非知识依据）**；提取候选名词后脱离小说正文，通过联网检索与权威典籍考据真实历史背景、断代演变、关联体系及常见改编误区勘误。
+   - 落在工作区私有目录 `knowledge/`（轻量 `INDEX.md` + 7 大传统文化学科通识分档 `01-mythology.md`–`07-classics-allusions.md`，已 `.gitignore`），支持跨题材低 Token 按需检索。
 
 ---
 
@@ -43,20 +46,24 @@ ink-loom/
         │   ├── longform-workflow.md
         │   ├── anti-ai-checklist.md
         │   ├── editorial-audit.md
+        │   ├── knowledge-extraction.md
         │   ├── styles/_template/             # 空白风格档案模板
         │   └── presets/balanced-literary/    # 内置去作者化通用文学预设（开箱可用）
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
+        │   ├── knowledge_seeds.json          # 公有领域传统母题扫描种子词库
         │   ├── local-cliches-template.json   # 可选本地禁用词正则模板
         │   ├── lessons-template.md           # 热红线模板（<=15 条单行）
         │   ├── lessons-cases-template.md     # 冷档案模板（完整正反例与归档）
+        │   ├── knowledge-templates/          # 本地私有 knowledge/ 知识库模板
         │   ├── book-templates/
         │   └── pdf-templates/                # 内置 4 套 PDF 排版模板
         └── scripts/
             ├── analyze_corpus.ps1
             ├── style_lint.ps1
-            └── export_book.ps1
+            ├── export_book.ps1
+            └── scan_knowledge.ps1
 ```
 
 > 仓库采用 `skills/ink-loom/` 布局，既可直接作为独立 Skill 安装使用，也兼容后续直接补充 `plugin.json` 升级为 Antigravity Plugin。
@@ -85,6 +92,7 @@ MyNovelWorkspace/
 ├── corpus/                 # 放入你的参考 .txt 小说（建议用 .gitignore 忽略）
 ├── profiles/               # 从 corpus/ 提炼出的个人风格档案与场景范例
 ├── books/                  # 正在连载的小说工程与章节稿
+├── knowledge/              # 本地传统文化与典故知识库（已 .gitignore，不上传）
 ├── ink-loom.lessons.local.md       # 本地热红线（<=15 条单行，已 .gitignore）
 ├── ink-loom.lessons-cases.local.md # 本地冷档案（完整案例，已 .gitignore）
 ├── ink-loom.cliches.local.json     # 可选本地禁用词正则（已 .gitignore）

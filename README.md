@@ -22,6 +22,9 @@ An **Antigravity Skill** for extracting writing-style profiles from reference Ch
 4. **Multi-Format Full-Book Export (Mode D)**
    - **Default `.txt`**: Without `-Format`, `export_book.ps1` recursively scans `chapters/volNN/chNNN.md` in natural volume and chapter order (backward-compatible with flat `chapters/chNNN.md`), strips YAML frontmatter and inline Markdown formatting while preserving scene breaks, and exports clean `.txt` in UTF-8, UTF-8 BOM, or GB18030.
    - **Template-Based `.pdf`**: With `-Format pdf`, renders print-ready Chinese PDFs via native Windows Edge/Chrome headless (`--print-to-pdf`, zero Python/LaTeX dependencies) featuring a minimal title+author cover (persisted locally in gitignored `ink-loom.local.json`), clickable hyperlinked TOC, standalone volume divider pages, and unified Songti + Times New Roman prose (`1.5` line-height, `2em` indent, `6pt` paragraph spacing). Includes 4 built-in templates with visual previews (`classic-book` default, `gufeng-scroll`, `modern-clean`, `mobile-reader`) plus custom workspace templates under `templates/pdf/<name>/`.
+5. **Traditional Cultural Knowledge Base (Mode E, Research-First)**
+   - `scan_knowledge.ps1` + `knowledge_seeds.json` treats `corpus/` novels strictly as **clue sparks** (never as authoritative lore); once candidate motifs are identified, entries are built independently via external web/classical historical research detailing chronological evolution, related systems, and fact-checks against common fiction adaptations.
+   - Stored locally in gitignored `knowledge/` with a lightweight `INDEX.md` and 7 universal Chinese cultural/historical topic files (`01-mythology.md` .. `07-classics-allusions.md`) for cross-genre, low-token on-demand lookup.
 
 ---
 
@@ -43,20 +46,24 @@ ink-loom/
         │   ├── longform-workflow.md
         │   ├── anti-ai-checklist.md
         │   ├── editorial-audit.md
+        │   ├── knowledge-extraction.md
         │   ├── styles/_template/             # Blank style profile templates
         │   └── presets/balanced-literary/    # Built-in de-authored general preset (ready to use)
         ├── examples/README.md
         ├── resources/
         │   ├── ai_cliches.json
+        │   ├── knowledge_seeds.json          # Public-domain traditional motif seed terms
         │   ├── local-cliches-template.json   # Optional local regex ban-list template
         │   ├── lessons-template.md           # Hot rules template (<=15 one-line rules)
         │   ├── lessons-cases-template.md     # Cold archive template (full cases)
+        │   ├── knowledge-templates/          # Templates for local knowledge/ library
         │   ├── book-templates/
         │   └── pdf-templates/                # Built-in PDF layout templates (4 presets)
         └── scripts/
             ├── analyze_corpus.ps1
             ├── style_lint.ps1
-            └── export_book.ps1
+            ├── export_book.ps1
+            └── scan_knowledge.ps1
 ```
 
 > The repository uses the `skills/ink-loom/` layout so it works out of the box as a standalone Skill and remains ready to be packaged as an Antigravity Plugin by adding a `plugin.json`.
@@ -85,6 +92,7 @@ MyNovelWorkspace/
 ├── corpus/                 # Reference .txt novels (recommended to .gitignore)
 ├── profiles/               # Extracted personal style profiles & scene examples
 ├── books/                  # Serialized book projects and chapter drafts
+├── knowledge/              # Local traditional motif knowledge base (gitignored)
 ├── ink-loom.lessons.local.md       # Local hot rules (<=15 lines, gitignored)
 ├── ink-loom.lessons-cases.local.md # Local cold case archive (gitignored)
 ├── ink-loom.cliches.local.json     # Optional local regex cliches (gitignored)
