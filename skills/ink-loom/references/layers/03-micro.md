@@ -24,8 +24,8 @@
 
 ## 2. 正文起草 → 量化体检 → 独立审校闭环
 
-1. **起草**：按当章细纲（含 `[人物显影点]` 及可选 `[本章必立建制]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延）。起草时对照 `01-macro/characters.md` 核心角色的「情绪五态反应谱」「分卷关系温度表」与活跃重要配角的「顺风↔破防两态 / 非主角切面」，结合本卷限定配角的「独立小算盘 / 职业滤镜」与过场人物快写三元组，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具；允许单场内承担气口与静动反差的器物节拍弧），避免靠跨章机械重复动作或情绪副词标签凑字数。
-2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 的本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章执行标点闭合、角色错别字、局部口癖、**残差过滤与 `[人物]` 加权的跨章冷却雷达（纯 `[INFO]` 提示）**、**通用对话情绪标签占比**与时空锚点初筛，0 token 消耗）：
+1. **起草**：按当章细纲（含 `[人物显影点]` 及可选 `[本章必立建制]`）写入 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（建议带简短 YAML frontmatter 记录 `volume`、`chapter`、`title`、`pov`、`status`；章号全书顺延；**正文所有场景分割线 `---` 上下必须各留恰好两个空行**，不含顶部 YAML frontmatter）。起草时对照 `01-macro/characters.md` 核心角色的「情绪五态反应谱」「分卷关系温度表」与活跃重要配角的「顺风↔破防两态 / 非主角切面」，结合本卷限定配角的「独立小算盘 / 职业滤镜」与过场人物快写三元组，轮换使用情绪外化 5 通道（反常小选择 / 台词变形 / 注意力偏移 / 主观环境错感 / 克制的肢体动作与新互动道具；允许单场内承担气口与静动反差的器物节拍弧），避免靠跨章机械重复动作或情绪副词标签凑字数。
+2. **量化体检**：运行 `style_lint.py`（自动优先读取 `<profile_dir>/03-micro/metrics.json`，兼容旧版扁平 `metrics.json`；自动合并工作区 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 的本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章执行标点闭合、**场景分割线 `---` 上下双空行硬检**、角色错别字、局部口癖、**残差过滤与 `[人物]` 加权的跨章冷却雷达（纯 `[INFO]` 提示）**、**通用对话情绪标签占比**与时空锚点初筛，0 token 消耗）：
    ```bash
    python "<skill_dir>/scripts/style_lint.py" \
      --chapter "books/<book-name>/03-micro/chapters/volNN/chNNN.md" \

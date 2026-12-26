@@ -184,7 +184,8 @@ def check_end_to_end() -> Tuple[bool, str]:
             "十月十八的雨下得很密。\n\n"
             "宋不器坐在檐下擦铜印。\n\n"
             "“三百里外传来消息了。”谢明璇跨过门槛。\n\n"
-            "“嗯。”他停了手。\n\n"
+            "“嗯。”他停了手。\n\n\n"
+            "---\n\n\n"
             "灯影晃动。茶汤凉透。\n\n"
             "“冬朔前剩 13 日。”她把信压在案上，“你不打算走？”\n\n"
             "“走去哪儿？”宋不器抬眼，“雨还没停。”\n",
@@ -210,6 +211,7 @@ def check_end_to_end() -> Tuple[bool, str]:
             "“门外有人。\n\n"
             "谢明旋走过来,冷声道：这盏青铜古灯很沉，这盏青铜古灯很冷，这盏青铜古灯很旧，这盏青铜古灯很亮，这盏青铜古灯很怪。\n\n"
             "他心里明白。\n\n"
+            "---\n\n"
             "屋檐外的秋雨淅淅沥沥下了很久，远处的石桥隐没在浓白水雾里，廊下挂着的油纸灯笼被山风吹得来回摇晃，发出轻微的竹骨摩擦声。\n\n"
             + ("“嗯。”\n\n" * 6),
             encoding="utf-8",
@@ -250,6 +252,8 @@ def check_end_to_end() -> Tuple[bool, str]:
             return False, f"Half-width punctuation not caught: {bad_res['punctuation_warnings']}"
         if not any("consecutive pure dialogue" in w for w in bad_res["punctuation_warnings"]):
             return False, f"Pure dialogue run not caught: {bad_res['punctuation_warnings']}"
+        if not any("Scene divider" in w and "2 blank lines" in w for w in bad_res["punctuation_warnings"]):
+            return False, f"Scene divider double-blank-line check not caught: {bad_res['punctuation_warnings']}"
         if not any("谢明旋" in w and "谢明璇" in w for w in bad_res["name_typo_warnings"]):
             return False, f"Character typo not caught: {bad_res['name_typo_warnings']}"
         if not any("青铜古灯" in w for w in bad_res["local_repetition_warnings"]):

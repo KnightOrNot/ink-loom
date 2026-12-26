@@ -8,7 +8,7 @@ Cross-platform (Windows / macOS / Linux):
   - Merges built-in ai_cliches.json with optional local ink-loom.cliches.local.json.
   - Checks structural monotony (repeated openers, uniform sentence streaks, nested 'de' stacks).
   - Enhanced 0-token static checks (100% genre-agnostic, zero single-book wordlists):
-      1. Punctuation balance, half-width leakage, and unanchored dialogue runs.
+      1. Punctuation balance, half-width leakage, unanchored dialogue runs, and scene-divider (`---`) double-blank-line spacing.
       2. Character name near-miss typo / confusion radar (auto-reads 01-macro/characters.md).
       3. Sliding-window local repetition radar (500-char window, 2-4 char CJK n-grams).
       4. Timeline & distance anchor pre-check (auto-cross-checks 02-meso/timeline-state.md).
@@ -676,6 +676,45 @@ def check_timeline_anchors(
     return anchors
 
 
+def check_scene_break_spacing(file_path: Path) -> Tuple[List[str], int]:
+    """Ensure every body scene divider (---, ***, etc.; excluding top YAML frontmatter) has exactly 2 blank lines above and below."""
+    lines = read_utf8(file_path).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    start_idx = 0
+    if len(lines) > 1 and lines[0].strip() == "---":
+        for k in range(1, len(lines)):
+            if lines[k].strip() == "---":
+                start_idx = k + 1
+                break
+    warnings: List[str] = []
+    high_add = 0
+    n = len(lines)
+    for i in range(start_idx, n):
+        trimmed = lines[i].strip()
+        if not SCENE_BREAK_RE.match(trimmed):
+            continue
+        j = i - 1
+        blank_before = 0
+        while j >= start_idx and lines[j].strip() == "":
+            blank_before += 1
+            j -= 1
+        has_prev = j >= start_idx
+
+        k = i + 1
+        blank_after = 0
+        while k < n and lines[k].strip() == "":
+            blank_after += 1
+            k += 1
+        has_next = k < n
+
+        if (has_prev and blank_before != 2) or (has_next and blank_after != 2):
+            high_add += 1
+            warnings.append(
+                f"[HIGH] Line {i + 1}: Scene divider '{trimmed}' must have exactly 2 blank lines above and 2 blank lines below "
+                f"(found {blank_before} above, {blank_after} below)"
+            )
+    return warnings, high_add
+
+
 def extract_prose_lines(file_path: Path) -> List[Tuple[int, str]]:
     all_lines = read_utf8(file_path).replace("\r\n", "\n").replace("\r", "\n").split("\n")
     start_idx = 0
@@ -1067,9 +1106,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                     f"Line {ln}: Dense nested '的' modifier stack ({de_count} in one clause): {preview}"
                 )
 
-    # Enhanced 4 static checks
+    # Enhanced static checks
     punct_warnings, p_high, p_med = check_punctuation_and_dialogue(prose_lines)
-    high_issues += p_high
+    sb_warnings, sb_high = check_scene_break_spacing(chapter_path)
+    punct_warnings.extend(sb_warnings)
+    high_issues += p_high + sb_high
     med_issues += p_med
 
     recent_files = find_recent_chapters(chapter_path, args.recent_chapters)

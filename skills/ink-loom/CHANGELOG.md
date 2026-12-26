@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.6 (2026-12-26) — 正文场景分割线 `---` 上下双空行排版硬规与自动拦截
+- **排版硬规与脚本拦截（`scripts/style_lint.py`）**：新增 `check_scene_break_spacing()`，跳过顶部 YAML frontmatter 后检查正文中所有场景分割线（`---` / `***` 等）前后是否各留**恰好 2 个空行**，不合规直接报 `[HIGH]`（计入 `HIGH` 与 `NEEDS_REVISION`），并合并输出于 `punctuation_warnings`。
+- **回归测试（`scripts/verify_skill.py`）**：`clean_ch` 增加上下各 2 空行的 `---`（断言不误报且跳过 YAML frontmatter），`bad_ch` 增加仅 1 空行的 `---`（断言精确触发 `[HIGH]`）。
+- **文档同步**：更新 `SKILL.md`（新增铁律第 6 条）、`references/layers/03-micro.md`、`references/editorial-audit.md`（独立审校 `[BLOCKER]`）及中英文 `README`。
+
 ## v0.6.5 (2026-12-26) — 防审校过杀：开篇建制分层、双维删减测试与单场器物节拍弧
 - **开篇/新地图建制信息保护（`anti-ai-checklist.md` 第 5 项、`02-meso.md`、`vol01-beats.md`）**：按叙事阶段区分「必要建制科普」（全书前 1–5 章 / 新地图·新体系首入场及细纲可选 `[本章必立建制]`——严禁误删，只优化嵌入载体）与「真正冗余 Info-dump」（脱离冲突写百科、中后段重复常识、无关冷知识堆积）。
 - **双维删减测试（`anti-ai-checklist.md` 第 1 项 & `editorial-audit.md`）**：将单维心理信息测试升级为「认知维 + 节奏与场感维」双维豁免（满足任一条即保留），防止把承担对话呼吸停顿（气口）、静动反差或时间流逝感的动作误删。

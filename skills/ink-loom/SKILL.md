@@ -58,6 +58,7 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.py` 量化体检（含标点闭合、角色错别字、局部口癖与时空锚点初筛） → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步回写 `03-micro/chapter-log.md`、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`（并沉淀可复用教训至本地经验库）。
 4. **中观剪辑与章末钩子轮换防腻**：章末钩子（`[余韵留白]`/`[信息悖论]`/`[表里变脸]`/`[轻话藏雷]`/`[异象起势]`）**连续 2 章不得重复**；强中观剪辑招式（`[临界硬切]`/`[结果前置·逆推补因]`/`[侧面烘托·借眼还原]`）**连续 3 章不得重复**，统一记入 `03-micro/chapter-log.md`。
 5. **顺口度优先于机械凑指标、防审校过杀 & 阶段性回扫**：严禁为迎合 `style_lint.py` 数字硬切碎句或硬换怪词；定性审校须先认功能再动手术（以「认知 + 节奏气口」双维测试豁免单场器物节拍弧，并保护开篇/新地图必立建制信息）；每写满 3–5 章执行跨章时空回扫，每卷完结后完成分卷总复核再开新卷。
+6. **场景分割线排版硬规**：章节正文中的所有场景分割线 `---`（不含文件顶部 YAML frontmatter）**上下必须各留恰好两个空行**，由 `style_lint.py` 自动以 `[HIGH]` 拦截。
 
 ---
 
@@ -78,7 +79,7 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 严格按照 [03-micro.md](./references/layers/03-micro.md) 执行：
 1. 按最小上下文加载协议仅读取当章细纲（`02-meso/volNN-beats.md` 单章条目）、`02-meso/timeline-state.md`、宏观约束切片、`03-micro/chapter-log.md` 近 2–3 条 + 上章末尾 40–80 行、`<profile_dir>/03-micro/style-guide.md` + 1–2 个范例及热文件 `ink-loom.lessons.local.md`。
 2. 起草正文至 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
-3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章做错别字、标点闭合、局部口癖、**残差过滤与 `[人物]` 邻域加权的跨章冷却雷达（纯 `[INFO]`）**、**通用对话情绪标签占比**与时空锚点初筛）。
+3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章做错别字、标点闭合、**场景分割线 `---` 上下双空行硬检**、局部口癖、**残差过滤与 `[人物]` 邻域加权的跨章冷却雷达（纯 `[INFO]`）**、**通用对话情绪标签占比**与时空锚点初筛）。
 4. 对照 [anti-ai-checklist.md](./references/anti-ai-checklist.md)（全 10 项）按 [editorial-audit.md](./references/editorial-audit.md) 完成定性润色与《审校核对简报》。
 5. 精确回写 [chapter-log.md](./resources/book-templates/03-micro/chapter-log.md)、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`，按需沉淀本地经验与 `knowledge/` 考据反哺。
 6. 每写满 3–5 章执行小周期回扫；每卷完结后完成分卷总复核并锁定基线，再切回 `02-meso.md` 开新卷。
