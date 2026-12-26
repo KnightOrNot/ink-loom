@@ -14,6 +14,13 @@ description: >-
 
 > **运行时说明**：所有辅助脚本均为零第三方依赖的纯 **Python 3.9+** 标准库脚本（跨 Windows / macOS / Linux），统一通过以下命令调用：
 > `python "<script_path>" ...`（macOS / Linux 上也可使用 `python3`）
+>
+> **Python 环境探测与缺失处理策略**：
+> 1. **自动探测可用解释器（避免占位符误判）**：首次调用脚本前，按顺序验证版本号 ≥ 3.9：`python --version` → `python3 --version` → Windows `py -3 --version`（若命中 `Microsoft\WindowsApps` 空占位则跳过继续探测），以首个真正可用的解释器执行脚本（无需硬编码绝对路径）。
+> 2. **确认缺失时先引导，不反复撞墙**：若本机确无可用 Python 3.9+，立即停止重试并向用户提供清晰选项——由 Agent 协助安装（Windows 官方安装包 / `winget`、macOS `brew`、Linux 系统包管理器），或由用户指定本机已有解释器路径（如 conda / venv）。
+> 3. **按模式区分“可降级”与“必须装”**：
+>    - **模式 C（单章写作）**：若用户暂时不想安装 Python，征得同意后可临时跳过 `style_lint.py`，仅执行 [anti-ai-checklist.md](./references/anti-ai-checklist.md) 10 项定性审校与 [editorial-audit.md](./references/editorial-audit.md) 门禁，并在汇报中显式标注「本次未运行定量静态体检」。
+>    - **模式 A（语料统计）、模式 D（整本 `.txt`/`.pdf` 导出）、模式 E（大语料母题扫描）**：**禁止**降级让大模型硬算或硬拼整本书，必须先安装好 Python 3.9+ 再执行。
 
 ---
 

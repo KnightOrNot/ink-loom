@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.6.1 (2026-12-26) — Python 环境探测与缺失处理策略
+- 在 `SKILL.md` 的运行时说明中补充 3 步标准化策略：① 按 `python` → `python3` → `py -3` 顺序探测 Python 3.9+（避开 WindowsApps 空占位符）；② 缺失时停止重试并引导安装或指定已有解释器路径；③ 明确按模式降级边界（模式 C 经同意可暂跳 `style_lint.py` 并显式标注，模式 A/D/E 禁止降级）。
+
 ## v0.6.0 (2026-12-26) — 三层物理同构重构（`01-macro/` · `02-meso/` · `03-micro/`）、单向移交契约与中观技法库
 - **三层物理同构重构**：将 **Skill 内部文档与模板**、**风格档案（`profiles/<name>/`）** 与 **小说工程（`books/<book>/`）** 全部重构为严格同构的 `01-macro/`（宏观层）、`02-meso/`（中观层）、`03-micro/`（微观层）目录：
   - 新增三份独立层级 SOP：`references/layers/01-macro.md`、`references/layers/02-meso.md`（合并原中观技法库 16 招 + 5 大章末钩子库）、`references/layers/03-micro.md`（起草/体检/审校/精确回写/周期回扫），移除旧扁平 `references/longform-workflow.md` 与 `references/narrative-craft.md`。
