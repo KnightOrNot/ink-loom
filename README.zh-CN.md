@@ -23,9 +23,9 @@
    - **可选模板 `.pdf`**：显式指定 `--format pdf` 时调用本机 Edge/Chrome/Chromium 无头渲染（极简封面、超链接目录、分卷独立成页、宋体 + Times New Roman 1.5 倍行距 / 段后 6 磅），内置 4 套带样例图模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`）。
 5. **传统文化与典故知识库（Mode E，Research-First 考据驱动）**
    - `scan_knowledge.py` + `knowledge_seeds.json`（支持 `--knowledge-dir` / `--new-only` 增量差集扫描），小说仅作触发线索点，脱离正文联网考据后写入工作区私有目录 `knowledge/`（`INDEX.md` + 7 大通用学科分档 `01`–`07`）。
-6. **可选按需实验模块** *（不接入默认工作流，仅点名触发）*
-   - **盲测读者模拟**（`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`）：物理剥离 YAML frontmatter 与 HTML 注释生成零剧透纯正文包及 3 画像 Prompt，检验作者诅咒、跳读热区与钩子真实拉动力。
-   - **多人博弈沙盒对戏**（`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`）：0 Token 自动剥离远期剧透并按角色切分私有情报包，支持单会话分格与多子代理物理零串味两档剧本试跑及正文转译。
+6. **常驻遗忘曲线盲测读者闭环与跨章博弈沙盒（`v0.7.0`）**
+   - **常驻盲测读者终检**（`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`）：作为人工修改前最后一道门禁接入闭环（`draft → linted → reader_reviewed → author_revised → published`），在 `books/<book>/reader/{pacing,logic,craft}.md` 维护三份独立读者记忆，物理隔离「永久记忆区（遗忘曲线衰减）+ 暂存记忆区（`--prune-staged-from N` 一键清退）」，支持 `--mode combined`（常规 1 代理三视角）/ `--mode parallel`（关键章 3 代理并行）及全自动生成全书后再回头人工审改。
+   - **独立于章节的多人博弈沙盒**（`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`）：支持章内局部嵌入、跨多章整弧通跑切分与 `--state-file` 场间快照续演，内置 `public_anchor` 幕后设定自动脱敏与 `--static-only` 回测开关。
 
 ---
 
@@ -51,8 +51,8 @@ ink-loom/
         │   ├── anti-ai-checklist.md
         │   ├── editorial-audit.md
         │   ├── knowledge-extraction.md
-        │   ├── blind-reader-sim.md           # 可选按需：盲测读者模拟
-        │   ├── dialogue-sandbox.md           # 可选按需：多人博弈沙盒对戏
+        │   ├── blind-reader-sim.md           # 常驻盲测读者终检协议
+        │   ├── dialogue-sandbox.md           # 可选按需：独立场次/博弈弧沙盒对戏
         │   ├── styles/_template/             # 01-macro / 02-meso / 03-micro 空模板
         │   └── presets/balanced-literary/    # 内置去作者化三层通用预设
         ├── examples/README.md
@@ -63,7 +63,7 @@ ink-loom/
         │   ├── lessons-template.md
         │   ├── lessons-cases-template.md
         │   ├── knowledge-templates/
-        │   ├── book-templates/               # 01-macro / 02-meso / 03-micro 单书模板
+        │   ├── book-templates/               # 01-macro / 02-meso / 03-micro / reader 单书模板
         │   └── pdf-templates/
         └── scripts/
             ├── analyze_corpus.py

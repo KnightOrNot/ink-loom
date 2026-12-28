@@ -30,6 +30,9 @@ if hasattr(sys.stderr, "reconfigure"):
 
 SPOILER_LINE_RE = re.compile(r"(远期隐藏真相|远期剧透区|隐藏面|宏观/中观私有|微观起草禁读)")
 DYNAMIC_LINE_RE = re.compile(r"(当前动态状态|当前位置与状态|当前位置与最终状态)")
+PUBLIC_ANCHOR_SPOILER_RE = re.compile(
+    r"(本人尚不知情|实际寿龄|三百年|残锋重锻|旧名|本名|化名|隐藏|实则|暗中|真身|绝巅|窥见|前史|本命剑)"
+)
 CN_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 
 
@@ -120,6 +123,38 @@ def strip_spoiler_lines(lines: List[str], strip_dynamic: bool = False) -> List[s
     return kept
 
 
+def sanitize_public_anchor(raw: str, fallback_name: str = "") -> str:
+    """Strip backstage spoiler clauses/parentheticals so opponents only see observable traits."""
+    cleaned = re.sub(r"\*\*|`", "", raw).strip()
+    # Drop parenthetical spans containing spoiler/omniscience markers
+    def _drop_spoiler_paren(m: re.Match) -> str:
+        inner = m.group(1)
+        return "" if PUBLIC_ANCHOR_SPOILER_RE.search(inner) else m.group(0)
+    cleaned = re.sub(r"[（(]([^）)]*)[）)]", _drop_spoiler_paren, cleaned)
+    # Split by Chinese/English sentence or semicolon boundaries and drop clauses with spoiler keywords
+    clauses = re.split(r"(?<=[。；;！!])", cleaned)
+    kept_clauses: List[str] = []
+    for cl in clauses:
+        st = cl.strip()
+        if not st:
+            continue
+        if PUBLIC_ANCHOR_SPOILER_RE.search(st):
+            # Inside a mixed clause, try sub-clause filtering by comma
+            sub_parts = [sp.strip() for sp in re.split(r"[，,]", st) if sp.strip()]
+            safe_subs = [sp for sp in sub_parts if not PUBLIC_ANCHOR_SPOILER_RE.search(sp)]
+            if safe_subs:
+                kept_clauses.append("，".join(safe_subs).rstrip("，,") + "。")
+            continue
+        kept_clauses.append(st)
+    result = "".join(kept_clauses).strip()
+    result = re.sub(r"^[，,；;。、\s]+", "", result)
+    result = re.sub(r"[，,；;、]+([。；;！!])", r"\1", result)
+    result = re.sub(r"[，,；;、]{2,}", "，", result)
+    if len(result) > 120:
+        result = result[:117].rstrip("，,；;") + "…"
+    return result or fallback_name
+
+
 def parse_characters_md(characters_md: Optional[Path], static_only: bool = False) -> List[Dict]:
     """Parse core cards (### ...), important supporting cards (### A. ...), and index table rows."""
     if characters_md is None:
@@ -152,14 +187,22 @@ def parse_characters_md(characters_md: Optional[Path], static_only: bool = False
                 body.append(lines[j])
                 j += 1
             safe_body = strip_spoiler_lines(body, strip_dynamic=static_only)
-            public_anchor = ""
+            explicit_public = ""
+            raw_anchor = ""
             for bl in safe_body:
-                if "外在锚点" in bl:
-                    public_anchor = re.sub(r"^-+\s*\*\*[^*]+\*\*[：:\s]*", "", bl.strip()).strip()
+                st = bl.strip()
+                if "公开表象" in st:
+                    explicit_public = re.sub(r"^-+\s*\*\*[^*]+\*\*[：:\s]*", "", st).strip()
                     break
-            if not public_anchor:
+                if not raw_anchor and "外在锚点" in st:
+                    raw_anchor = re.sub(r"^-+\s*\*\*[^*]+\*\*[：:\s]*", "", st).strip()
+            if explicit_public:
+                public_anchor = re.sub(r"\*\*|`", "", explicit_public).strip()
+            elif raw_anchor:
+                public_anchor = sanitize_public_anchor(raw_anchor, fallback_name=re.split(r"[（(]", header, maxsplit=1)[0].strip())
+            else:
                 m_paren = re.search(r"[（(]([^）)]+)[）)]", header)
-                public_anchor = m_paren.group(1).strip() if m_paren else header
+                public_anchor = sanitize_public_anchor(m_paren.group(1).strip(), fallback_name=header) if m_paren else header
             records.append(
                 {
                     "header": header,
@@ -366,6 +409,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--chars", required=True, help="Comma-separated characters in the scene (2-4 recommended)")
     parser.add_argument("--chapter", type=int, default=None, help="Optional chapter number to pull scene beats context")
     parser.add_argument("--volume", default="", help="Optional volume directory name (e.g. vol01) for limited cast lookup")
+    parser.add_argument("--arc-name", default="", help="Optional scene/arc title when sandboxing across multiple chapters")
+    parser.add_argument("--state-file", default="", help="Optional cross-chapter sandbox-state.md snapshot to resume prior tension")
     parser.add_argument("--mode", choices=("single", "multi"), default="single", help="single (Mode 1) or multi (Mode 2 isolated)")
     parser.add_argument("--static-only", action="store_true", help="Back-test mode: keep static persona only, skip dynamic state and latest firewall")
     parser.add_argument("--hard-outcome", default="", help="Optional explicit required scene outcome boundary")
@@ -423,17 +468,28 @@ def main(argv: Optional[List[str]] = None) -> int:
             }
         )
 
+    state_snapshot = ""
+    if args.state_file:
+        sf = Path(args.state_file).resolve()
+        if not sf.is_file():
+            raise SystemExit(f"ERROR: --state-file not found: {sf}")
+        state_snapshot = read_utf8(sf).strip()
+
     # Director brief (sees hard bounds + scene context; does NOT leak far-future spoilers)
     dir_lines = ["### 导演场控简报（沙盒硬边界）"]
+    if args.arc_name.strip():
+        dir_lines.append(f"- **博弈弧 / 场次名**：{args.arc_name.strip()}")
     if chapter_ctx:
         dir_lines.append(f"- **目标章节**：第 {chapter_ctx['chapter_num']} 章 {chapter_ctx.get('title', '')}".strip())
         for rl in chapter_ctx.get("raw_lines", [])[:8]:
             dir_lines.append(f"  {rl}")
-    elif beats_md is None:
+    elif beats_md is None and not args.arc_name.strip():
         dir_lines.append("- **目标章节**：（未找到对应细纲文件，请由导演手动补充场景与硬边界）")
     dir_lines.append(f"- **硬结果边界**：{args.hard_outcome.strip() or '（开戏前请确认本场结束必达状态）'}")
     dir_lines.append(f"- **禁泄/禁越界**：{args.forbidden.strip() or '（严禁越过任何角色信息防火墙或提前泄出远期真相）'}")
     dir_lines.append(f"- **在场角色**：{', '.join(char_targets)}")
+    if state_snapshot:
+        dir_lines.append("\n#### 跨章场间快照（续演既有张力）\n" + state_snapshot)
     director_brief = "\n".join(dir_lines)
 
     # Strictly isolated per-actor prompts (Mode 2): NEVER include another actor's private_lines or firewall!
@@ -472,8 +528,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             + "\n\n【同场其他人的可见表象（你看不到他们的真实算盘）】\n"
             + ("\n".join(others) if others else "- （无其他角色）")
             + "\n\n【当前场景与刚刚发生的发言/动静】\n"
-            "（由场控导演按轮次粘贴到此）\n\n"
-            "请只输出你这一轮的回应，格式严格为：\n"
+            + (f"（续演场间快照）\n{state_snapshot}\n" if state_snapshot else "（由场控导演按轮次粘贴到此）\n")
+            + "\n请只输出你这一轮的回应，格式严格为：\n"
             f"【{name}】：[≤5字真实意图] 简短台词（可附 ≤10 字关键动作，禁用华丽修辞；允许装傻、打断、答非所问，只要符合你的利益与处境）。"
         )
 

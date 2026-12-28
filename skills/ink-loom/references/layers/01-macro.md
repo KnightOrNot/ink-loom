@@ -34,9 +34,13 @@ books/<book-name>/
 │   ├── vol01-beats.md        # 首卷中观架构与逐章细纲模板
 │   └── timeline-state.md     # 时空、地理耗时、道具与信息差防火墙（SSOT）
 ├── 03-micro/                 # 【留空待微观层填充】
-│   ├── chapter-log.md        # 滚动章末摘要与体检记录
+│   ├── chapter-log.md        # 滚动章末摘要、体检结论与四态状态表
 │   └── chapters/
 │       └── vol01/            # 首卷正文目录（按卷分目录，章号全书顺延）
+├── reader/                   # 【常驻盲测读者独立记忆 · 遗忘曲线 + 暂存/永久双区】
+│   ├── pacing.md             # 连载追更党记忆
+│   ├── logic.md              # 逻辑考据党记忆
+│   └── craft.md              # 人物与质感党记忆
 └── export/                   # 整本 .txt / .pdf 导出目录
 ```
 

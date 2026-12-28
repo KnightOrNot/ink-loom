@@ -24,9 +24,9 @@ An **Antigravity Skill** for extracting writing-style profiles from reference Ch
    - **Template-Based `.pdf`**: With `--format pdf`, renders print-ready Chinese PDFs via native Edge/Chrome/Chromium headless (minimal title+author cover saved in gitignored `ink-loom.local.json`, clickable TOC, standalone volume pages, Songti + Times New Roman prose). Includes 4 built-in templates with previews (`classic-book`, `gufeng-scroll`, `modern-clean`, `mobile-reader`).
 5. **Traditional Cultural Knowledge Base (Mode E, Research-First)**
    - `scan_knowledge.py` + `knowledge_seeds.json` treats `corpus/` strictly as clue sparks (with `--knowledge-dir` / `--new-only` incremental diff scanning); entries are researched externally and stored locally in gitignored `knowledge/` (`INDEX.md` + 7 universal topic files).
-6. **Optional On-Demand Experimental Modules** *(not wired into the default pipeline)*
-   - **Blind Reader Simulator** (`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`): physically strips frontmatter/HTML comments into a standalone zero-spoiler pack and persona prompts to surface author's-curse gaps, skim zones, and hook pull.
-   - **Multi-Character Dialogue Sandbox** (`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`): 0-token per-actor isolation slicer (strips far-future spoilers, builds single-session or physically separated multi-subagent packets) for high-stakes multi-party intrigue scenes.
+6. **Persistent Forgetting-Curve Blind Readers & Chapter Lifecycle (`v0.7.0`)**
+   - **Resident Blind Reader Gate** (`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`): integrated right before human revision (`linted → reader_reviewed`) with 3 independent memory files under `books/<book>/reader/{pacing,logic,craft}.md`. Separates permanent `published` memory (with forgetting-curve decay: 1–3 ch vivid / 4–10 ch half-life / 10+ ch residue) from staged drafts (`--prune-staged-from N`), supporting `--mode combined` (1 subagent, default) and `--mode parallel` (3 subagents for key chapters), plus full-book auto-drafting.
+   - **Optional Scene/Arc Dialogue Sandbox** (`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`): chapter-independent intrigue sandbox (intra-chapter embed, multi-chapter arc run, or `--state-file` resumption) with automatic `public_anchor` spoiler sanitization and `--static-only` back-testing.
 
 ---
 
@@ -52,8 +52,8 @@ ink-loom/
         │   ├── anti-ai-checklist.md
         │   ├── editorial-audit.md
         │   ├── knowledge-extraction.md
-        │   ├── blind-reader-sim.md           # Optional: blind reader simulator
-        │   ├── dialogue-sandbox.md           # Optional: multi-party dialogue sandbox
+        │   ├── blind-reader-sim.md           # Persistent blind-reader final gate
+        │   ├── dialogue-sandbox.md           # Optional: scene/arc dialogue sandbox
         │   ├── styles/_template/             # 01-macro / 02-meso / 03-micro templates
         │   └── presets/balanced-literary/    # De-authored 3-layer general preset
         ├── examples/README.md
@@ -64,7 +64,7 @@ ink-loom/
         │   ├── lessons-template.md
         │   ├── lessons-cases-template.md
         │   ├── knowledge-templates/
-        │   ├── book-templates/               # 01-macro / 02-meso / 03-micro templates
+        │   ├── book-templates/               # 01-macro / 02-meso / 03-micro / reader templates
         │   └── pdf-templates/
         └── scripts/
             ├── analyze_corpus.py

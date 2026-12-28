@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build a zero-spoiler reading pack and persona prompts for blind reader testing.
+"""Build a zero-spoiler reading pack, resident-reader memory bundle, and prompts.
 
 Zero third-party dependencies (Python 3.9+ standard library only).
 Cross-platform (Windows / macOS / Linux):
@@ -8,8 +8,17 @@ Cross-platform (Windows / macOS / Linux):
     or accepts explicit --files paths.
   - Physically strips YAML frontmatter (volume / pov / status metadata) and HTML
     comments (<!-- ... -->) so blind reader subagents never see author notes.
-  - Emits ready-to-use read-only subagent prompts for selected reader personas:
-    pacing (连载追更党), logic (逻辑考据党), craft (人物与质感党).
+  - Auto-discovers persistent transactional reader memories under
+    <book-dir>/reader/{pacing,logic,craft}.md (or --reader-dir), automatically
+    filtering out staged entries ### [chK] with K >= first selected chapter so
+    re-reviews never leak dirty drafts of the current/later chapters.
+  - Supports:
+      * --mode combined (default for regular chapters): 1 subagent running all
+        selected personas sequentially with isolated memory blocks (low token).
+      * --mode parallel (recommended for opening/climax/finale): separate prompts.
+      * --prune-staged-from N: deterministically delete staged entries ### [chK]
+        (K >= N) across reader/{pacing,logic,craft}.md while keeping Section 1
+        (permanent forgetting-curve memory) untouched.
 """
 
 from __future__ import annotations
@@ -28,6 +37,7 @@ if hasattr(sys.stderr, "reconfigure"):
 
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 CHAPTER_NUM_RE = re.compile(r"(?:ch|chapter|第)?0*(\d+)", re.IGNORECASE)
+STAGED_HEADING_RE = re.compile(r"^###\s*\[?\s*ch0*(\d+)\s*\]?", re.IGNORECASE)
 
 PERSONA_DEFS: Dict[str, Dict[str, str]] = {
     "pacing": {
@@ -74,7 +84,6 @@ def strip_frontmatter_and_comments(raw: str) -> str:
                 break
     body = "\n".join(lines[start_idx:])
     body = HTML_COMMENT_RE.sub("", body)
-    # Collapse excessive leading blank lines left by stripping metadata
     body = re.sub(r"^\n+", "", body)
     return body.rstrip() + "\n"
 
@@ -165,50 +174,245 @@ def resolve_chapters_from_book(book_dir: Path, chapters_spec: str) -> List[Tuple
     return matched
 
 
-def build_persona_prompt(persona_key: str, pack_path: Optional[Path], has_bridge: bool) -> str:
-    p = PERSONA_DEFS[persona_key]
+def split_reader_memory_sections(raw_text: str) -> Tuple[str, List[Tuple[Optional[int], str]]]:
+    """Split a reader memory markdown into (permanent_and_header, [(ch_num, block_text), ...])."""
+    text = raw_text.replace("\r\n", "\n").replace("\r", "\n")
+    marker_match = re.search(r"(?m)^##\s+二、.*$", text)
+    if not marker_match:
+        return text.rstrip(), []
+
+    perm_part = text[: marker_match.end()].rstrip()
+    staged_body = text[marker_match.end() :]
+    lines = staged_body.split("\n")
+
+    entries: List[Tuple[Optional[int], str]] = []
+    preamble_lines: List[str] = []
+    curr_num: Optional[int] = None
+    curr_lines: List[str] = []
+    in_entry = False
+
+    for line in lines:
+        hm = STAGED_HEADING_RE.match(line.strip())
+        if hm:
+            if in_entry:
+                entries.append((curr_num, "\n".join(curr_lines).rstrip()))
+            in_entry = True
+            curr_num = int(hm.group(1))
+            curr_lines = [line]
+        elif in_entry:
+            curr_lines.append(line)
+        else:
+            preamble_lines.append(line)
+
+    if in_entry:
+        entries.append((curr_num, "\n".join(curr_lines).rstrip()))
+
+    preamble = "\n".join(preamble_lines).strip()
+    if preamble:
+        perm_part = perm_part + "\n\n" + preamble
+    return perm_part, entries
+
+
+def format_staged_range(ch_nums: List[int]) -> str:
+    if not ch_nums:
+        return "`无`"
+    nums = sorted(set(ch_nums))
+    if len(nums) == 1:
+        return f"`ch{nums[0]:03d}`"
+    return f"`ch{nums[0]:03d}–ch{nums[-1]:03d}`"
+
+
+def prune_staged_in_dir(reader_dir: Path, from_chapter: int) -> Dict:
+    """Remove all staged entries ### [chK] where K >= from_chapter, keeping Section 1 untouched."""
+    if not reader_dir.is_dir():
+        raise SystemExit(f"ERROR: Reader directory not found: {reader_dir}")
+    report: Dict[str, Dict] = {}
+    for key in PERSONA_DEFS:
+        fp = reader_dir / f"{key}.md"
+        if not fp.is_file():
+            continue
+        raw = read_utf8(fp)
+        perm_and_hdr, entries = split_reader_memory_sections(raw)
+        kept: List[Tuple[Optional[int], str]] = []
+        removed: List[int] = []
+        for cnum, blk in entries:
+            if cnum is not None and cnum >= from_chapter:
+                removed.append(cnum)
+            else:
+                kept.append((cnum, blk))
+        kept_nums = [c for c, _ in kept if c is not None]
+        new_range = format_staged_range(kept_nums)
+        updated_hdr = re.sub(
+            r"(?m)^(-\s*\*\*暂存覆盖范围\*\*[：:]\s*).*$",
+            rf"\1{new_range}",
+            perm_and_hdr,
+        )
+        blocks = [updated_hdr.rstrip()]
+        if kept:
+            blocks.append("\n\n".join(blk for _, blk in kept))
+        new_text = "\n\n".join(blocks).rstrip() + "\n"
+        write_utf8(fp, new_text)
+        report[key] = {
+            "file": str(fp),
+            "removed_chapters": sorted(removed),
+            "remaining_staged_chapters": sorted(kept_nums),
+        }
+    return report
+
+
+def load_filtered_reader_memory(reader_dir: Optional[Path], persona_key: str, cutoff_ch: Optional[int]) -> Tuple[str, str]:
+    """Return (memory_text_without_comments_and_future_staged, memory_file_path_or_empty)."""
+    if reader_dir is None or not reader_dir.is_dir():
+        return "", ""
+    fp = reader_dir / f"{persona_key}.md"
+    if not fp.is_file():
+        return "", ""
+    raw = read_utf8(fp)
+    perm_and_hdr, entries = split_reader_memory_sections(raw)
+    perm_clean = HTML_COMMENT_RE.sub("", perm_and_hdr).strip()
+    # Keep only staged entries strictly BEFORE cutoff_ch so revising chapter N never sees old draft N
+    prior_entries: List[str] = []
+    for cnum, blk in entries:
+        if cutoff_ch is None or (cnum is not None and cnum < cutoff_ch):
+            prior_entries.append(HTML_COMMENT_RE.sub("", blk).strip())
+    parts = [perm_clean]
+    if prior_entries:
+        parts.append("\n\n".join(prior_entries))
+    return "\n\n".join(p for p in parts if p).strip(), str(fp)
+
+
+def _source_instruction(pack_path: Optional[Path], has_bridge: bool, has_glossary: bool) -> str:
     if pack_path is not None:
-        source_line = (
+        src = (
             f"请只读取以下已剥离全部设定与作者注释的纯正文打包文件：\n"
             f"- {pack_path.resolve()}\n"
             f"严禁检索或读取其他任何目录文件（尤其是任何书籍工程下的 01-macro/、02-meso/ 与设定文档）。"
         )
     else:
-        source_line = (
-            "请只阅读我随本消息贴给你的纯正文内容（严禁检索或读取任何设定、大纲或笔记文件）。"
-        )
-    bridge_note = (
-        "（文首附有极简公开前情桥接，仅作此前已公开信息参考。）\n"
-        if has_bridge
-        else ""
+        src = "请只阅读我随本消息贴给你的纯正文内容（严禁检索或读取任何设定、大纲或笔记文件）。"
+    notes: List[str] = []
+    if has_bridge:
+        notes.append("文首附有极简公开前情桥接，仅作此前已公开信息参考。")
+    if has_glossary:
+        notes.append("文首附有已登场公开专名/物件速查，勿将其误报为“突然跳出”。")
+    if notes:
+        src += "\n（" + " ".join(notes) + "）"
+    return src
+
+
+def build_single_persona_prompt(
+    persona_key: str,
+    pack_path: Optional[Path],
+    memory_text: str,
+    has_bridge: bool,
+    has_glossary: bool,
+) -> str:
+    p = PERSONA_DEFS[persona_key]
+    mem_block = (
+        f"\n【你此前已读章节的常驻阅读记忆（只含本轮之前的已发布/已暂存内容）】\n{memory_text}\n"
+        if memory_text
+        else "\n【阅读记忆】本次为冷启动初读（无先前记忆）。\n"
     )
     return (
-        f"你是一位刚点开这本中文连载小说的普通读者，你完全不知道作者的大纲、设定或后续结局，也不要用写作教程术语评判。\n"
+        f"你是一位持续追更这本中文连载小说的普通读者，你完全不知道作者的大纲、设定或后续结局，也不要用写作教程术语评判。\n"
         f"本次请只扮演读者画像：【{p['label']}】——{p['focus']}\n\n"
-        f"{source_line}\n"
-        f"{bridge_note}\n"
+        f"{_source_instruction(pack_path, has_bridge, has_glossary)}\n"
+        f"{mem_block}\n"
         "请不带客套夸奖地输出《盲测读者体验报告》（禁用“写得很好/节奏紧凑/人物鲜明”等空泛套话）：\n"
         "1. 跳读/走神热区（1–3 处）：章/行号或原句 | 为什么走神\n"
-        "2. 信息雾与作者诅咒（1–3 处）：章/行号或原句 | 哪里没看懂或觉得动机缺桥\n"
+        "2. 信息雾与作者诅咒（1–3 处）：章/行号或原句 | 哪里没看懂、跟前文记忆哪处打架或觉得动机缺桥\n"
         "3. 真实追更动力检验：读完脑中最想追问的 Top 2–3 个问题 + 章末钩子评级（强迫点下章 / 有兴趣继续 / 无感可放下）+ 理由\n"
-        "4. 人物印象快照：仅凭正文，各用 1 句大白话复述每个主要出场角色给你的印象（记住谁、觉得谁像纸片/撞脸）\n"
-        "5. 不可改坏的高光瞬间（1–2 处）：具体原句或画面 + 为什么打动你\n\n"
-        "铁律：每条必须引原文举证；若某处你觉得像是故意留的悬念但让你摸不着头脑，也请如实标出困惑，由作者自行判断留删。"
+        "4. 人物印象快照：仅凭记忆与本章正文，各用 1 句大白话复述每个主要出场角色给你的印象（记住谁、觉得谁像纸片/撞脸）\n"
+        "5. 不可改坏的高光瞬间（1–2 处）：具体原句或画面 + 为什么打动你\n"
+        "6. 本章阅读记忆增量（严格站在普通读者视角，禁用任何作者全知剧透；仅当本轮定稿提交或暂存时落盘）：\n"
+        "   - 关键记忆（1–2 句）：\n"
+        "   - 人物印象变化（若有）：\n"
+        "   - 新增/已解悬念（若有）：\n"
+        "   - 遗忘曲线衰减建议（若有旧琐事可淡化/压缩至中景或远景残影）：\n\n"
+        "铁律：每条必须引原文举证；若某处像是故意留的悬念但让你摸不着头脑，也请如实标出困惑，由作者自行判断留删。"
+    )
+
+
+def build_combined_prompt(
+    personas: List[str],
+    pack_path: Optional[Path],
+    memory_map: Dict[str, str],
+    has_bridge: bool,
+    has_glossary: bool,
+) -> str:
+    persona_lines = "\n".join(
+        f"- 【{PERSONA_DEFS[k]['label']}】：{PERSONA_DEFS[k]['focus']}" for k in personas
+    )
+    mem_sections: List[str] = []
+    for k in personas:
+        mt = memory_map.get(k, "")
+        if mt:
+            mem_sections.append(f"#### {PERSONA_DEFS[k]['label']} · 此前阅读记忆\n{mt}")
+    mem_block = (
+        "\n【各画像此前已读记忆（只含本轮之前的已发布/已暂存内容）】\n" + "\n\n".join(mem_sections) + "\n"
+        if mem_sections
+        else "\n【阅读记忆】本次为冷启动初读（无先前记忆）。\n"
+    )
+    return (
+        "你是一位持续追更这本中文连载小说的普通读者，你完全不知道作者的大纲、设定或后续结局，也不要用写作教程术语评判。\n"
+        "为节省开销，请在同一次阅读中**依次切换并独立输出**以下几位读者画像的精简《盲测读者体验报告》：\n"
+        f"{persona_lines}\n\n"
+        f"{_source_instruction(pack_path, has_bridge, has_glossary)}\n"
+        f"{mem_block}\n"
+        "每个画像都必须不带客套夸奖地按 6 栏输出（禁用空泛套话，每条引原文举证）：\n"
+        "1. 跳读/走神热区（1–3 处）\n"
+        "2. 信息雾与作者诅咒（1–3 处；若与前文记忆冲突请点明）\n"
+        "3. 真实追更动力检验（Top 2–3 问题 + 章末钩子评级：强迫点下章 / 有兴趣继续 / 无感可放下 + 理由）\n"
+        "4. 人物印象快照（各 1 句大白话，点出记忆点与撞脸风险）\n"
+        "5. 不可改坏的高光瞬间（1–2 处）\n"
+        "6. 本章阅读记忆增量（供暂存/发布提交，纯读者视角零剧透）：关键记忆 / 人物变化 / 新增或已解悬念 / 遗忘曲线衰减建议\n\n"
+        "铁律：严禁画像之间互相迁就（比如追更党嫌拖的地方，质感党完全可以明确力保“千万别删”）。"
     )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build a zero-spoiler blind-reader pack (strips YAML frontmatter & HTML comments) and persona prompts."
+        description="Build a zero-spoiler blind-reader pack with resident reader memory and transactional staging."
     )
-    parser.add_argument("--book-dir", default="", help="Book root directory (checks 03-micro/chapters then chapters/)")
-    parser.add_argument("--chapters", default="", help="Chapter range or list, e.g. '1-3' or '1,2,3' (default: first 3)")
+    parser.add_argument("--book-dir", default="", help="Book root directory (checks 03-micro/chapters, chapters, and reader/)")
+    parser.add_argument("--chapters", default="", help="Chapter range or list, e.g. '1-3' or '5' (default: first 3)")
     parser.add_argument("--files", nargs="+", default=[], help="Explicit chapter file paths (overrides --book-dir/--chapters)")
-    parser.add_argument("--personas", default="pacing,craft", help="Comma-separated personas: pacing, logic, craft, or all")
+    parser.add_argument("--personas", default="all", help="Comma-separated personas: pacing, logic, craft, or all (default: all)")
+    parser.add_argument("--mode", choices=("combined", "parallel"), default="combined", help="combined (1 subagent, default) or parallel (1 per persona)")
+    parser.add_argument("--reader-dir", default="", help="Optional reader memory directory (defaults to <book-dir>/reader)")
+    parser.add_argument("--no-reader-memory", action="store_true", help="Ignore persistent reader memory (pure cold-start)")
+    parser.add_argument("--prune-staged-from", type=int, default=None, help="Delete staged memory entries ### [chK] (K >= N) and exit")
     parser.add_argument("--bridge", default="", help="Optional brief public bridge text (<=5 sentences; avoid for ch 1-3)")
+    parser.add_argument("--glossary", default="", help="Optional brief public entity/item glossary (<=5 items) to reduce cold-cut false positives")
     parser.add_argument("--output", default="", help="Optional output path for the stripped blind reading pack (.md)")
     parser.add_argument("--json", action="store_true", help="Output structured JSON")
     args = parser.parse_args(argv)
+
+    # Resolve reader directory
+    book_dir_path: Optional[Path] = Path(args.book_dir).resolve() if args.book_dir else None
+    if book_dir_path is not None and not book_dir_path.is_dir():
+        raise SystemExit(f"ERROR: Book directory not found: {book_dir_path}")
+
+    reader_dir: Optional[Path] = None
+    if args.reader_dir:
+        reader_dir = Path(args.reader_dir).resolve()
+    elif book_dir_path is not None:
+        cand = book_dir_path / "reader"
+        if cand.is_dir():
+            reader_dir = cand
+
+    # Maintenance mode: prune staged memory entries from chapter N onward
+    if args.prune_staged_from is not None:
+        if reader_dir is None:
+            raise SystemExit("ERROR: --prune-staged-from requires --reader-dir or --book-dir containing reader/")
+        prune_report = prune_staged_in_dir(reader_dir, args.prune_staged_from)
+        if args.json:
+            print(json.dumps({"pruned_from": args.prune_staged_from, "reader_dir": str(reader_dir), "files": prune_report}, ensure_ascii=False, indent=2))
+        else:
+            print(f"=== Pruned Staged Reader Memory (from ch{args.prune_staged_from:03d}) ===")
+            for k, info in prune_report.items():
+                print(f"  - [{k}] removed={info['removed_chapters']} remaining={info['remaining_staged_chapters']}")
+        return 0
 
     personas = parse_personas(args.personas)
     warnings: List[str] = []
@@ -220,11 +424,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             if not fp.is_file():
                 raise SystemExit(f"ERROR: Chapter file not found: {fp}")
             resolved.append((extract_chapter_number(fp), fp))
-    elif args.book_dir:
-        bd = Path(args.book_dir).resolve()
-        if not bd.is_dir():
-            raise SystemExit(f"ERROR: Book directory not found: {bd}")
-        resolved = resolve_chapters_from_book(bd, args.chapters)
+    elif book_dir_path is not None:
+        resolved = resolve_chapters_from_book(book_dir_path, args.chapters)
     else:
         raise SystemExit("ERROR: Provide either --book-dir or --files")
 
@@ -233,8 +434,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"Selected {len(resolved)} chapters (>5 recommended max); long blind packs may dilute first-impression feedback."
         )
 
+    ch_nums = [n for n, _ in resolved if n is not None]
+    min_ch = min(ch_nums) if ch_nums else None
     first_num = resolved[0][0]
     bridge_text = args.bridge.strip()
+    glossary_text = args.glossary.strip()
     if bridge_text and first_num == 1:
         warnings.append(
             "Opening chapter 1 is included with --bridge text; consider omitting --bridge for pure cold-start blind testing."
@@ -244,6 +448,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     pack_blocks: List[str] = []
     if bridge_text:
         pack_blocks.append(f"【公开前情桥接】\n{bridge_text}\n")
+    if glossary_text:
+        pack_blocks.append(f"【已登场公开名词/物件速查】\n{glossary_text}\n")
 
     total_chars = 0
     opening_500 = ""
@@ -253,7 +459,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         char_count = len(non_ws)
         total_chars += char_count
         if idx == 0:
-            # Strip markdown heading hashes for the opening 500-char grab preview
             plain = re.sub(r"(?m)^#+\s*", "", cleaned).strip()
             plain_no_nl = re.sub(r"\n+", "\n", plain)
             opening_500 = plain_no_nl[:500]
@@ -274,22 +479,44 @@ def main(argv: Optional[List[str]] = None) -> int:
         pack_path = Path(args.output).resolve()
         write_utf8(pack_path, reading_text)
 
-    prompts = {
-        k: {
-            "label": PERSONA_DEFS[k]["label"],
-            "prompt": build_persona_prompt(k, pack_path, bool(bridge_text)),
+    # Load filtered persistent reader memories (excluding staged >= min_ch)
+    memory_map: Dict[str, str] = {}
+    memory_files: Dict[str, str] = {}
+    if not args.no_reader_memory and reader_dir is not None:
+        for k in personas:
+            mt, mpath = load_filtered_reader_memory(reader_dir, k, min_ch)
+            if mt:
+                memory_map[k] = mt
+                memory_files[k] = mpath
+
+    prompts: Dict[str, Dict[str, str]] = {}
+    combined_prompt = ""
+    if args.mode == "combined":
+        combined_prompt = build_combined_prompt(personas, pack_path, memory_map, bool(bridge_text), bool(glossary_text))
+        prompts["combined"] = {
+            "label": " + ".join(PERSONA_DEFS[k]["label"] for k in personas),
+            "prompt": combined_prompt,
         }
-        for k in personas
-    }
+    else:
+        for k in personas:
+            prompts[k] = {
+                "label": PERSONA_DEFS[k]["label"],
+                "prompt": build_single_persona_prompt(k, pack_path, memory_map.get(k, ""), bool(bridge_text), bool(glossary_text)),
+            }
 
     result = {
+        "mode": args.mode,
         "chapters": chapter_meta,
         "chapter_count": len(chapter_meta),
+        "first_chapter_num": min_ch,
         "total_chars": total_chars,
         "opening_500_chars": opening_500,
         "bridge_included": bool(bridge_text),
+        "glossary_included": bool(glossary_text),
+        "reader_memories_loaded": memory_files,
         "pack_path": str(pack_path) if pack_path else "",
         "warnings": warnings,
+        "combined_prompt": combined_prompt,
         "subagent_prompts": prompts,
         "reading_text": reading_text if not pack_path else "",
     }
@@ -298,9 +525,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
-    print("=== Blind Reader Pack Ready ===")
+    print(f"=== Blind Reader Pack Ready (mode={args.mode}) ===")
     ch_labels = ", ".join(c["filename"] for c in chapter_meta)
     print(f"Chapters ({len(chapter_meta)}): {ch_labels} | TotalChars: {total_chars}")
+    if memory_files:
+        print(f"ReaderMemoriesLoaded ({len(memory_files)}): {', '.join(memory_files.keys())} (staged >= ch{min_ch:03d} filtered)" if min_ch else f"ReaderMemoriesLoaded ({len(memory_files)}): {', '.join(memory_files.keys())}")
+    else:
+        print("ReaderMemoriesLoaded: none (cold-start)")
     if pack_path:
         print(f"PackFile: {pack_path} (YAML frontmatter & HTML comments stripped)")
     else:

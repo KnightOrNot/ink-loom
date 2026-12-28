@@ -55,7 +55,7 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 
 1. **原创性红线**：从参考文本只学习叙事技法、句段节奏、对话张力与描写颗粒度；**严禁**复刻参考作品的剧情桥段、专有名词、角色姓名或原句复读。
 2. **默认逐章确认，按需批量连写**：默认每写完并体检润色好 1 章即停下交付用户审阅；仅当用户明确要求「连写 N 章」时启用批量推进（逐章完整执行加载、起草、体检审校与跨层回写，绝不跳步）。
-3. **写后闭环强制执行**：任何一章正文写完后，必须依次完成：`style_lint.py` 量化体检（含标点闭合、角色错别字、局部口癖与时空锚点初筛） → 执行 [独立审校门禁](./references/editorial-audit.md) 并逐项对照 [去AI味、时空逻辑与顺口度清单](./references/anti-ai-checklist.md) 全部 10 项（批量连写与关键高潮章优先派发独立只读审校子代理）→ 同步回写 `03-micro/chapter-log.md`、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`（并沉淀可复用教训至本地经验库）。
+3. **写后闭环与四态流转强制执行**：任何一章正文写完后，必须依次完成：`style_lint.py` 量化体检（含标点闭合、分割线双空行、错别字、口癖与时空初筛） → [独立审校门禁](./references/editorial-audit.md)（10 项全检，状态置 `linted`） → [常驻盲测读者终检](./references/blind-reader-sim.md)（挂接 `books/<book>/reader/{pacing,logic,craft}.md` 遗忘曲线双区记忆，流程 1 分流精修，状态置 `reader_reviewed`；人工修改冲突须主动商量）→ 同步回写 `03-micro/chapter-log.md`（含四态列）、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md` 与 `reader/*.md`（交互 `published` 写永久区；全自动生成暂存 `reader_reviewed` 写暂存区）。
 4. **中观剪辑与章末钩子轮换防腻**：章末钩子（`[余韵留白]`/`[信息悖论]`/`[表里变脸]`/`[轻话藏雷]`/`[异象起势]`）**连续 2 章不得重复**；强中观剪辑招式（`[临界硬切]`/`[结果前置·逆推补因]`/`[侧面烘托·借眼还原]`）**连续 3 章不得重复**，统一记入 `03-micro/chapter-log.md`。
 5. **顺口度优先于机械凑指标、防审校过杀 & 阶段性回扫**：严禁为迎合 `style_lint.py` 数字硬切碎句或硬换怪词；定性审校须先认功能再动手术（以「认知 + 节奏气口」双维测试豁免单场器物节拍弧，并保护开篇/新地图必立建制信息）；每写满 3–5 章执行跨章时空回扫，每卷完结后完成分卷总复核再开新卷。
 6. **场景分割线排版硬规**：章节正文中的所有场景分割线 `---`（不含文件顶部 YAML frontmatter）**上下必须各留恰好两个空行**，由 `style_lint.py` 自动以 `[HIGH]` 拦截。
@@ -80,8 +80,8 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 1. 按最小上下文加载协议（**近景全通、远景截断**）读取 `02-meso/volNN-beats.md` 本卷阶段概览 + 当章完整细纲 + 可选下章衔接意图、`02-meso/timeline-state.md`、公开宏观约束切片（**写前禁读 `master-outline.md`、`foreshadowing.md` 暗线与角色 `[远期剧透区]`**）、`03-micro/chapter-log.md` 近 2–3 条 + 上章末尾 40–80 行、`<profile_dir>/03-micro/style-guide.md` + 1–2 个范例及热文件 `ink-loom.lessons.local.md`（追求物理级 0 结局剧透时建议按整卷另开写作会话）。
 2. 起草正文至 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
 3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章做错别字、标点闭合、**场景分割线 `---` 上下双空行硬检**、局部口癖、**残差过滤与 `[人物]` 邻域加权的跨章冷却雷达（纯 `[INFO]`）**、**通用对话情绪标签占比**与时空锚点初筛）。
-4. 对照 [anti-ai-checklist.md](./references/anti-ai-checklist.md)（全 10 项）按 [editorial-audit.md](./references/editorial-audit.md) 完成定性润色与《审校核对简报》。
-5. 精确回写 [chapter-log.md](./resources/book-templates/03-micro/chapter-log.md)、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`，按需沉淀本地经验与 `knowledge/` 考据反哺。
+4. 对照 [anti-ai-checklist.md](./references/anti-ai-checklist.md)（全 10 项）按 [editorial-audit.md](./references/editorial-audit.md) 完成定性润色与《审校核对简报》（进入 **`linted`**），再按 [blind-reader-sim.md](./references/blind-reader-sim.md) 调用 `prepare_blind_pack.py` 执行常驻盲测读者终检（常规章 `--mode combined` 1 代理三视角，关键章 `--mode parallel` 3 代理并行；按流程 1 分流精修进入 **`reader_reviewed`**，全自动生成全书停在此态并写入暂存记忆区）。
+5. 精确回写 [chapter-log.md](./resources/book-templates/03-micro/chapter-log.md)（含四态列）、`reader/*.md`（`published` 提交永久区并按遗忘曲线衰减，未发布仅写暂存区；大改旧章用 `--prune-staged-from N` 清退后续暂存）、`02-meso/timeline-state.md`、`01-macro/characters.md`、`01-macro/foreshadowing.md`，按需沉淀本地经验与 `knowledge/` 考据反哺。
 6. 每写满 3–5 章执行小周期回扫；每卷完结后完成分卷总复核并锁定基线，再切回 `02-meso.md` 开新卷。
 
 ### 模式 D：导出整本（Export Book：默认 `.txt`，可选模板 `.pdf`）
@@ -111,11 +111,10 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 
 ---
 
-## 可选实验工具（按需调用，不接入默认工作流）
+## 可选实验工具（按需调用，独立于章节边界）
 
-以下模块仅在用户显式点名要求时触发，**不自动接入**模式 A–E 的常规流水线，也不替代 `style_lint.py` 与 `editorial-audit.md` 硬门禁：
+以下工具仅在用户显式点名要求时触发，**不自动接入**常规流水线（注：「常驻盲测读者模拟」自 `v0.7.0` 起已转正接入模式 C 闭环，详见 [blind-reader-sim.md](./references/blind-reader-sim.md)）：
 
 | 模块 | 文档路径 | 配套脚本（0 Token 隔离打包） | 触发语示例 | 定位说明 |
 | :--- | :--- | :--- | :--- | :--- |
-| **盲测读者模拟** | [blind-reader-sim.md](./references/blind-reader-sim.md) | [prepare_blind_pack.py](./scripts/prepare_blind_pack.py) | 「用盲测读者模拟测一下第 1–3 章」 | 物理剥离 YAML frontmatter 与注释，输出无剧透阅读包及 3 类画像 Prompt |
-| **多人博弈沙盒对戏** | [dialogue-sandbox.md](./references/dialogue-sandbox.md) | [prepare_sandbox.py](./scripts/prepare_sandbox.py) | 「用沙盒对戏先跑一下这场茶席暗战」 | 自动剥离远期剧透并按角色切分私有情报包（支持单会话与多子代理物理隔离两档） |
+| **多人博弈沙盒对戏** | [dialogue-sandbox.md](./references/dialogue-sandbox.md) | [prepare_sandbox.py](./scripts/prepare_sandbox.py) | 「用沙盒对戏先跑一下这场茶席暗战 / 跨两章对质」 | 独立于单章的「场次/博弈弧」工具：自动脱敏 `public_anchor` 与远期剧透，支持章内局部嵌入、跨章整弧通跑切分与 `--state-file` 场间快照续演（含 `--static-only` 回测开关） |

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7.0 (2026-12-28) — 常驻遗忘曲线盲测读者闭环、章节四态事务记忆与跨章博弈沙盒升级
+- **常驻盲测读者转正接入闭环（方案 A + 遗忘曲线 + 事务性双区记忆）**：
+  - 新增 3 份独立读者记忆模板：`resources/book-templates/reader/{pacing,logic,craft}.md`（落地于 `books/<book>/reader/`），统一采用「永久记忆区（近景 1–3 章 / 中景 4–10 章半衰强化 / 远景 10+ 章残影，软上限 ≤ ~1200 字）+ 暂存记忆区（`### [chNNN]`）」。
+  - 确立章节四态生命周期（`draft → linted → reader_reviewed → author_revised → published`）：同步扩展 `resources/book-templates/03-micro/chapter-log.md`「章节状态」列、`references/layers/01-macro.md` 骨架树、`references/layers/03-micro.md` 与 `references/editorial-audit.md`；交互模式仅 `published` 提交永久区（由读者子代理本人产出防剧透污染），全自动生成全书模式每章停在 `reader_reviewed` 并写暂存区，人工修改冲突时主动亮出依据协商。
+  - 升级 `scripts/prepare_blind_pack.py`：自动发现 `<book>/reader/*.md` 并过滤 `### [chK]`（`K >= 当章号`），新增 `--mode combined`（常规章 1 代理三视角）/ `--mode parallel`（关键章 3 代理并行）、`--prune-staged-from N`（0 Token 一键清退暂存区不伤永久区）、`--no-reader-memory`、`--reader-dir` 与 `--glossary`。
+- **`#4 多人博弈沙盒对戏` 升级为独立于章节的「场次 / 博弈弧」工具 + 修复泄漏 Bug**：
+  - 更新 `references/dialogue-sandbox.md`：明确章内局部嵌入、跨多章整弧通跑后按章末钩子切分与 `--state-file` 场间快照续演三种模式。
+  - 升级 `scripts/prepare_sandbox.py`：新增 `sanitize_public_anchor()` 彻底剥离 `外在锚点` 中含幕后真相/全知词的括号与分句（修复实测中对手看到 `本人尚不知情` / `实际寿龄` 等泄密问题，并优先支持显式 `- **公开表象**：` 字段），新增 `--arc-name` 与 `--state-file`。
+- **回归测试与文档同步**：`verify_skill.py` 新增读者记忆自动发现与暂存过滤、`--mode combined`、`--prune-staged-from`、`public_anchor` 脱敏及 `--state-file` 快照断言；同步更新 `SKILL.md` 及中英文 `README`。
+
 ## v0.6.8 (2026-12-28) — 新增两项按需调用实验模块（规范 + 零依赖 Python 隔离脚手架脚本）
 - **盲测读者模拟（`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`）**：独立按需调用，**不接入默认工作流**。新增零依赖 Python 脚本物理剥离 YAML frontmatter 与 HTML 作者注释，输出独立纯正文阅读包与「连载追更党 / 逻辑考据党 / 人物与质感党」3 类即用只读子代理 Prompt（支持 `--chapters`、`--files`、`--personas`、`--bridge`、`--output`、`--json` 及超 5 章/开篇带桥接告警）。
 - **多人博弈沙盒对戏（`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`）**：独立按需调用，**不接入默认工作流**。新增零依赖 Python 脚本 0 Token 解析 `01-macro/characters.md`、`02-meso/volNN-beats.md`（含本卷限定配角）与 `02-meso/timeline-state.md`（兼容旧版扁平目录），自动剥离远期剧透字段，支持 `--mode single`（单会话分格沙盒）、`--mode multi`（生成 `director_brief.md` 及物理隔离的 `actor_NN_*.md`，严禁互通他人底牌与防火墙）及 `--static-only`（回测早期章节时跳过会被后期覆盖的动态状态与最新防火墙）。

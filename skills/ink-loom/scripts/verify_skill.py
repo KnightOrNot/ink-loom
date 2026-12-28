@@ -460,20 +460,64 @@ def check_end_to_end() -> Tuple[bool, str]:
                 encoding="utf-8",
             )
         bp_out = tmp / "blind_pack.md"
+        bp_readers = bp_book / "reader"
+        bp_readers.mkdir(parents=True)
+        for pkey in ("pacing", "logic", "craft"):
+            (bp_readers / f"{pkey}.md").write_text(
+                f"# 读者记忆 {pkey}\n\n"
+                "- **最后永久提交章节**：`ch001`\n"
+                "- **暂存覆盖范围**：`ch002–ch003`\n\n"
+                "## 一、永久记忆区\n\n"
+                "### 1.3 近景清晰\n"
+                f"- PERM_MEM_{pkey.upper()}_CH001\n\n"
+                "## 二、暂存记忆区\n\n"
+                "### [ch001]\n"
+                f"- STAGED_{pkey.upper()}_CH001\n\n"
+                "### [ch002]\n"
+                f"- STAGED_{pkey.upper()}_CH002\n\n"
+                "### [ch003]\n"
+                f"- STAGED_{pkey.upper()}_CH003\n",
+                encoding="utf-8",
+            )
         r = run_py(
             "prepare_blind_pack.py",
-            ["--book-dir", str(bp_book), "--chapters", "1-3", "--personas", "all", "--bridge", "测试桥接", "--output", str(bp_out), "--json"],
+            ["--book-dir", str(bp_book), "--chapters", "2-3", "--personas", "all", "--mode", "combined", "--output", str(bp_out), "--json"],
         )
         if r.returncode != 0 or not bp_out.is_file():
-            return False, f"prepare_blind_pack.py failed: rc={r.returncode} stderr={r.stderr}"
+            return False, f"prepare_blind_pack.py combined failed: rc={r.returncode} stderr={r.stderr}"
         bp_res = json.loads(r.stdout)
         bp_txt = bp_out.read_text(encoding="utf-8")
         if "SECRET_POV" in bp_txt or "SECRET_NOTE" in bp_txt or "F-999" in bp_txt:
             return False, "prepare_blind_pack.py failed to strip frontmatter or HTML comments"
-        if bp_res["chapter_count"] != 3 or set(bp_res["subagent_prompts"].keys()) != {"pacing", "logic", "craft"}:
-            return False, f"prepare_blind_pack.py unexpected metadata: {bp_res}"
-        if not any("chapter 1" in w.lower() for w in bp_res.get("warnings", [])):
-            return False, f"prepare_blind_pack.py did not warn on ch1 with --bridge: {bp_res['warnings']}"
+        comb_prompt = bp_res.get("combined_prompt", "")
+        if "PERM_MEM_PACING_CH001" not in comb_prompt or "STAGED_PACING_CH001" not in comb_prompt:
+            return False, "prepare_blind_pack.py failed to load prior reader memory"
+        if "STAGED_PACING_CH002" in comb_prompt or "STAGED_LOGIC_CH003" in comb_prompt:
+            return False, "prepare_blind_pack.py leaked current/future staged memory into combined prompt"
+
+        # Parallel mode + ch1 bridge warning
+        r_par = run_py(
+            "prepare_blind_pack.py",
+            ["--book-dir", str(bp_book), "--chapters", "1-3", "--personas", "all", "--mode", "parallel", "--bridge", "测试桥接", "--output", str(bp_out), "--json"],
+        )
+        if r_par.returncode != 0:
+            return False, f"prepare_blind_pack.py parallel failed: {r_par.stderr}"
+        par_res = json.loads(r_par.stdout)
+        if par_res["chapter_count"] != 3 or set(par_res["subagent_prompts"].keys()) != {"pacing", "logic", "craft"}:
+            return False, f"prepare_blind_pack.py unexpected metadata: {par_res}"
+        if not any("chapter 1" in w.lower() for w in par_res.get("warnings", [])):
+            return False, f"prepare_blind_pack.py did not warn on ch1 with --bridge: {par_res['warnings']}"
+
+        # --prune-staged-from 2 keeps ch001 & permanent section, removes ch002 & ch003
+        r_prune = run_py("prepare_blind_pack.py", ["--book-dir", str(bp_book), "--prune-staged-from", "2", "--json"])
+        if r_prune.returncode != 0:
+            return False, f"prepare_blind_pack.py prune failed: {r_prune.stderr}"
+        pacing_after = (bp_readers / "pacing.md").read_text(encoding="utf-8")
+        if "PERM_MEM_PACING_CH001" not in pacing_after or "STAGED_PACING_CH001" not in pacing_after:
+            return False, "prepare_blind_pack.py prune dropped permanent or kept staged ch001 memory"
+        if "STAGED_PACING_CH002" in pacing_after or "STAGED_PACING_CH003" in pacing_after:
+            return False, "prepare_blind_pack.py prune failed to remove ch002/ch003 staged entries"
+
         r_big = run_py("prepare_blind_pack.py", ["--book-dir", str(bp_book), "--chapters", "1-6", "--json"])
         if r_big.returncode != 0 or not any(">5" in w for w in json.loads(r_big.stdout).get("warnings", [])):
             return False, "prepare_blind_pack.py did not warn when >5 chapters selected"
@@ -485,7 +529,7 @@ def check_end_to_end() -> Tuple[bool, str]:
         (sb_book / "01-macro" / "characters.md").write_text(
             "## 一、全书核心角色\n\n"
             "### 1. 陆云川（主角）\n"
-            "- **外在锚点**：旧皮箱\n"
+            "- **外在锚点**：实际寿龄逾三百载，骨相停在青年模样；穿灰布长衫，拎旧皮箱（箱底乃残锋重锻，本人尚不知情）。\n"
             "- **核心欲望**：查清假账\n"
             "- **当前动态状态**：\n"
             "  - **所在位置**：LATE_BOOK_STATE_CH100\n"
@@ -544,15 +588,20 @@ def check_end_to_end() -> Tuple[bool, str]:
             return False, "prepare_sandbox.py failed per-actor isolation for actor_01"
         if "QMY_PRIVATE" not in a2 or "FW_KNOWN_QMY" not in a2 or "FW_KNOWN_LYC" in a2 or "SZQ_PRIVATE" in a2:
             return False, "prepare_sandbox.py failed per-actor isolation for actor_02"
+        if "本人尚不知情" in a2 or "实际寿龄" in a2 or "残锋重锻" in a2:
+            return False, f"prepare_sandbox.py leaked backstage spoilers via public_anchor into actor_02: {a2}"
         if "SZQ_PRIVATE" not in a3 or "QMY_PRIVATE" in a3 or "FW_KNOWN_LYC" in a3:
             return False, "prepare_sandbox.py failed per-actor isolation for actor_03 (volume-limited cast)"
 
-        # Verify --static-only strips dynamic state & latest firewall while keeping static persona
+        # Verify --state-file & --arc-name cross-chapter resumption + --static-only
+        state_file = tmp / "sandbox-state.md"
+        state_file.write_text("SNAPSHOT_TOKEN_PRIOR_ROUND: 甲方已起疑心。\n", encoding="utf-8")
         r_st = run_py(
             "prepare_sandbox.py",
             [
                 "--book-dir", str(sb_book),
-                "--chapter", "2",
+                "--arc-name", "跨两章对质弧",
+                "--state-file", str(state_file),
                 "--chars", "陆云川,秦明远",
                 "--mode", "multi",
                 "--static-only",
@@ -560,11 +609,15 @@ def check_end_to_end() -> Tuple[bool, str]:
             ],
         )
         if r_st.returncode != 0:
-            return False, f"prepare_sandbox.py --static-only failed: {r_st.stderr}"
+            return False, f"prepare_sandbox.py --static-only/--state-file failed: {r_st.stderr}"
         st_res = json.loads(r_st.stdout)
         st_a1 = st_res["actor_prompts"]["陆云川"]
         if not st_res.get("static_only") or "LATE_BOOK_STATE_CH100" in st_a1 or "FW_KNOWN_LYC" in st_a1:
             return False, "prepare_sandbox.py --static-only leaked dynamic state or firewall"
+        if "SNAPSHOT_TOKEN_PRIOR_ROUND" not in st_a1 or "SNAPSHOT_TOKEN_PRIOR_ROUND" not in st_res["director_brief"]:
+            return False, "prepare_sandbox.py --state-file snapshot missing from actor or director brief"
+        if "跨两章对质弧" not in st_res["director_brief"]:
+            return False, "prepare_sandbox.py --arc-name missing from director brief"
         if "查清假账" not in st_a1 or "旧皮箱" not in st_a1:
             return False, "prepare_sandbox.py --static-only dropped static persona fields"
 

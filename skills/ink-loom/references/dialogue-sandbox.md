@@ -4,8 +4,13 @@
 
 ---
 
-## 1. 定位与适用边界
+## 1. 定位、场景单元与适用边界
 
+- **独立于章节的「博弈场次 / 博弈弧」工具**：沙盒的天然边界是**“一场或一连串连续的多方对峙”**，而不是“一章”：
+  - **章内局部博弈**（如 1 章 3 场，仅场 2 是暗战）：场 1 与场 3 照常按 `03-micro.md` 常规起草；仅对场 2 跑沙盒，以「入场前态」与「硬结果边界」严丝合缝嵌回正文。
+  - **跨多章连续博弈**（如一场大典对质连跨 2–3 章），提供两种连贯策略：
+    1. **首选 · 整场博弈弧通跑 → 导演按章末钩子切分**：不按章拆散沙盒，在同一批角色子代理里一口气跑完完整博弈弧（途中由导演投喂外部升级事件），再由导演/作者挑出最佳悬停点（`[轻话藏雷]` / `[临界硬切]`）分章转译——角色记忆 100% 连续，也彻底避免子代理不懂在哪里断章。
+    2. **备选 · 跨会话场间快照续演（`--state-file`）**：若今天写完第 N 章后暂停、改天续演第 N+1 章后半场，收戏时保存一份 ≤ 20 行轻量 `sandbox-state.md`（① 桌上已公开交锋摘要；② 每位角色新起的私下猜忌与底牌暴露度；③ 站位与在场器物状态），下次传给 `prepare_sandbox.py --state-file` 无缝续接张力。
 - **适用场景**：**2–4 人同场**、彼此藏有底牌、信息不对称或利益冲突激烈的重头戏（暗战试探、茶席/公堂谈判、身份拆穿、立场决裂、多方互相甩锅）。
 - **明确不适用**：独角戏/纯心理活动、纯动作打斗、常规过渡赶路、无利益摩擦的普通闲聊（强行用沙盒只会徒增成本并稀释文气）。
 
@@ -57,7 +62,7 @@
 
 ## 6. 标准调用命令（0 Token 按人物理隔离切片）与可复用模板
 
-优先用配套零依赖 Python 脚本 [prepare_sandbox.py](../scripts/prepare_sandbox.py) 从 `01-macro/characters.md`、`02-meso/volNN-beats.md`（含本卷限定配角）与 `02-meso/timeline-state.md` 确定性切片，**自动剥离远期隐藏真相/关系演进表未来列**，确保多子代理模式下**每个角色文件物理不含他人私有情报与底牌**：
+优先用配套零依赖 Python 脚本 [prepare_sandbox.py](../scripts/prepare_sandbox.py) 从 `01-macro/characters.md`、`02-meso/volNN-beats.md`（含本卷限定配角）与 `02-meso/timeline-state.md` 确定性切片，**自动剥离远期隐藏真相、关系演进表未来列以及对手 `public_anchor` 中的幕后括号注释**（或优先读取角色卡显式 `- **公开表象**：` 行），确保多子代理模式下**每个角色文件物理不含他人私有情报与幕后底牌**：
 
 ```bash
 # 模式 1：单会话分格沙盒（默认，低 Token）
@@ -68,17 +73,18 @@ python "<skill_dir>/scripts/prepare_sandbox.py" \
   --mode single \
   --output-dir "<scratch_dir>/sandbox_ch2"
 
-# 模式 2：多角色子代理真隔离（生成 director_brief.md + actor_01_*.md + actor_02_*.md）
+# 模式 2：多角色子代理真隔离 / 跨多章博弈弧续演
 python "<skill_dir>/scripts/prepare_sandbox.py" \
   --book-dir "books/<book-name>" \
-  --chapter 2 \
+  --arc-name "<博弈弧名，如：大典对质>" \
+  --state-file "<scratch_dir>/sandbox-state.md" \
   --chars "角色A,角色B,角色C" \
   --mode multi \
   --hard-outcome "<必达结果边界>" \
-  --output-dir "<scratch_dir>/sandbox_ch2_multi"
+  --output-dir "<scratch_dir>/sandbox_arc_multi"
 ```
 
-- 支持 `--volume volNN`、`--static-only`（**回测已完结或后段书籍的早期章节时必开**：只抽静态人设，跳过会被后期覆盖的「当前动态状态」与最新防火墙）、`--forbidden "<禁泄/禁越界>"`、`--json`，并兼容旧版扁平目录布局。
+- 支持 `--volume volNN`、`--arc-name "<弧名>"`、`--state-file <sandbox-state.md>`（跨章场间快照续演）、`--static-only`（**回测已完结或后段书籍的早期章节时必开**：只抽静态人设，跳过会被后期覆盖的「当前动态状态」与最新防火墙）、`--forbidden "<禁泄/禁越界>"`、`--json`，并兼容旧版扁平目录布局。
 
 ### 6.1 单会话沙盒初始化模板
 
