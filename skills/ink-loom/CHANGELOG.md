@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.7 (2026-12-28) — 单向信息降维防火墙（近景全通，远景截断）
+- **单向信息降维机制（`01-macro.md`、`02-meso.md`、`03-micro.md`）**：确立 `Macro（全书）→ Meso（本卷降维蓝图）→ Micro（执笔本卷）` 信息闸口——中观层负责把**本卷内跨章巧思完整写透**，同时把**跨卷/终局大伏笔截断转译为纯明线落点**；微观层扩大为本卷近景全通（阶段节点概览 + 当章完整细纲 + 可选下章 1–2 句衔接意图），但**写前严禁直读 `01-macro/master-outline.md`、`01-macro/foreshadowing.md` 暗线真相与角色 `[远期剧透区]`**（定稿回写阶段再更新伏笔状态）。
+- **模板表里分区（`foreshadowing.md`、`characters.md`、`vol01-beats.md`）**：`foreshadowing.md` 拆分「明线表现」与「暗线真相（宏观/中观私有）」独立列；`characters.md` 新增远期隐藏真相隔离字段并将分卷关系演进表标为 `[远期剧透区 · 微观起草仅读当前卷列]`；`vol01-beats.md` 明确信息降维边界。
+- **整卷分会话隔离与去剧透镜头门禁（`03-micro.md`、`anti-ai-checklist.md`、`editorial-audit.md`）**：新增「按整卷分会话隔离（会话 A 宏观+中观排卷 / 会话 B 专职写整卷正文）」可选最佳实践；`anti-ai-checklist.md` 第 8 项与 `editorial-audit.md`（审校简报第 3 项 & 独立审校 `[POLISH]`）新增「叙述者去后见之明 / 剧透镜头」检查，并同步更新 `SKILL.md` 与中英文 `README`。
+
 ## v0.6.6 (2026-12-26) — 正文场景分割线 `---` 上下双空行排版硬规与自动拦截
 - **排版硬规与脚本拦截（`scripts/style_lint.py`）**：新增 `check_scene_break_spacing()`，跳过顶部 YAML frontmatter 后检查正文中所有场景分割线（`---` / `***` 等）前后是否各留**恰好 2 个空行**，不合规直接报 `[HIGH]`（计入 `HIGH` 与 `NEEDS_REVISION`），并合并输出于 `punctuation_warnings`。
 - **回归测试（`scripts/verify_skill.py`）**：`clean_ch` 增加上下各 2 空行的 `---`（断言不误报且跳过 YAML frontmatter），`bad_ch` 增加仅 1 空行的 `---`（断言精确触发 `[HIGH]`）。

@@ -9,8 +9,8 @@
    - 物理拆分为三层落盘至 `profiles/<name>/`：`01-macro/genre-module.md`（宏观题材）、`02-meso/narrative-craft.md`（中观剪辑）、`03-micro/{style-guide.md, metrics.json, examples/}`（微观文风与范例）。
 2. **三层独立工作流与单向移交（Mode B & C）**
    - **`01-macro/` 宏观层**：`bible.md`、`characters.md`、`master-outline.md`、`foreshadowing.md` → 冻结后移交中观层。
-   - **`02-meso/` 中观层**：内置 16 招叙事剪辑技法 + 5 大章末钩子，按卷拆分产出 `volNN-beats.md` 与时空硬账本 `timeline-state.md` → 确认后移交微观层。
-   - **`03-micro/` 微观层**：最小集合加载当章细纲 + 硬账本 + 微观文风，完成 `chapters/volNN/chNNN.md` 起草、量化体检、10 项审校与精确跨层回写，并维护 `chapter-log.md`；每 3–5 章小周期回扫，每卷完结总复核。
+   - **`02-meso/` 中观层**：内置 16 招叙事剪辑技法 + 5 大章末钩子，承担**单向信息降维防火墙**（本卷跨章巧思写透、远期伏笔截断为纯明线），按卷拆分产出 `volNN-beats.md` 与时空硬账本 `timeline-state.md` → 确认后移交微观层。
+   - **`03-micro/` 微观层**：**近景全通、远景截断**加载本卷概览/当章及下章衔接意图 + 硬账本 + 微观文风（写前禁读终局大纲、伏笔暗线与角色远期剧透区，支持按整卷分会话物理防剧透），完成 `chapters/volNN/chNNN.md` 起草、量化体检、10 项审校与精确跨层回写，并维护 `chapter-log.md`；每 3–5 章小周期回扫，每卷完结总复核。
 3. **双重去 AI 味、时空逻辑与独立审校闭环**
    - 定量：`style_lint.py`（优先读取 `03-micro/metrics.json`，兼容旧版 `metrics.json`；自动合并可选本地 `ink-loom.cliches.local.json`），内置 AI 套话、标点闭合/半角混用/纯对话连击/**场景分割线 `---` 上下双空行硬检**、角色错别字雷达（自动合并读取 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名）、500 字局部口癖雷达、**纯动态跨章刻画冷却雷达**、**通用对话情绪标签占比**与时空数字初筛（自动对照 `02-meso/timeline-state.md`）。
    - 定性：`anti-ai-checklist.md` 十项精修准则（含**四档角色生命周期分层**、**配角去工具人三问**与**防审校过杀**：开篇建制分层 + 双维删减测试）+ `editorial-audit.md` 审校门禁（《审校核对简报》、独立只读审校子代理协议、分卷角色活跃/归档迁移与本地热/冷分离实战经验库）。

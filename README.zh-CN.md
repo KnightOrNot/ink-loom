@@ -11,8 +11,8 @@
 1. **三层物理同构与单向移交契约**
    - Skill 文档/模板、个人风格档案（`profiles/<name>/`）与小说工程（`books/<book>/`）统一采用 `01-macro/`、`02-meso/`、`03-micro/` 物理目录：
      - **`01-macro/`（宏观层）**：世界观硬规则（`bible.md`）、角色静态档案与弧线（`characters.md`）、全书分卷因果链（`master-outline.md`）、伏笔总账（`foreshadowing.md`）与可选题材模块（`genre-module.md`）→ 冻结后交付中观层。
-     - **`02-meso/`（中观层）**：卷级节奏骨架、按卷拆分的逐章细纲（`volNN-beats.md`）、时空硬账本（`timeline-state.md`）、可选档案剪辑偏好（`narrative-craft.md`），叠加内置 **16 招叙事剪辑技法库与 5 大章末钩子**（`references/layers/02-meso.md`）→ 确认后交付微观层。
-     - **`03-micro/`（微观层）**：仅加载当章细纲 + `timeline-state.md` + 微观文风/范例/热红线，在 `03-micro/chapters/volNN/chNNN.md` 起草、体检、审校，维护 `chapter-log.md` 并精确回写跨层状态。
+     - **`02-meso/`（中观层）**：卷级节奏骨架、按卷拆分的逐章细纲（`volNN-beats.md`，承担**单向信息降维防火墙**：本卷巧思写透、远期伏笔仅留纯明线）、时空硬账本（`timeline-state.md`）、可选档案剪辑偏好（`narrative-craft.md`），叠加内置 **16 招叙事剪辑技法库与 5 大章末钩子**（`references/layers/02-meso.md`）→ 确认后交付微观层。
+     - **`03-micro/`（微观层）**：**近景全通、远景截断**加载（本卷阶段概览 + 当章与下章衔接意图 + `timeline-state.md` + 微观文风/范例/热红线；写前禁读终局大纲、伏笔暗线真相与角色远期剧透区），在 `03-micro/chapters/volNN/chNNN.md` 起草、体检、审校，维护 `chapter-log.md` 并精确回写跨层状态。
 2. **语料分析与风格提炼（Mode A）**
    - 自动识别 UTF-8 / UTF-8 BOM / UTF-16 / GBK / GB18030 编码并递归扫描 `corpus/`；统计句段分布、对话占比与标点密度，直接生成三层同构的 `profiles/<name>/{01-macro/, 02-meso/, 03-micro/}`。
 3. **定量 + 定性双重去 AI 味、时空逻辑与独立审校闭环**

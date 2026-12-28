@@ -31,8 +31,8 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 | 层级 | 独立 SOP 手册 | 职责与产出（移交包） | 向下移交边界 |
 | :--- | :--- | :--- | :--- |
 | **宏观层 `01-macro/`** | [01-macro.md](./references/layers/01-macro.md) | 世界观硬规则、角色静态档案与弧线、全书分卷因果链、伏笔总账 → 冻结 `books/<book>/01-macro/` | 不拆逐章细纲、不加载微观文风与范例 |
-| **中观层 `02-meso/`** | [02-meso.md](./references/layers/02-meso.md) | 消费宏观移交包 + 16 招叙事剪辑技法 + 5 大钩子，产出 `volNN-beats.md` 与 `timeline-state.md` | 不加载微观文风/范例，不擅改冻结硬规则 |
-| **微观层 `03-micro/`** | [03-micro.md](./references/layers/03-micro.md) | 仅消费当章中观细纲 + `timeline-state.md` + 微观文风/范例/热红线，完成起草、体检、审校与精确回写 | 不整库加载 `02-meso.md` 或无关卷细纲 |
+| **中观层 `02-meso/`** | [02-meso.md](./references/layers/02-meso.md) | 消费宏观移交包并做**信息降维**（本卷巧思写透、远期伏笔仅留纯明线），产出 `volNN-beats.md` 与 `timeline-state.md` | 不加载微观文风/范例，不把全书终局真相透传至 `volNN-beats.md` |
+| **微观层 `03-micro/`** | [03-micro.md](./references/layers/03-micro.md) | **近景全通、远景截断**：读本卷节点概览 + 当章与下章衔接意图 + `timeline-state.md` + 微观文风/热红线，起草审校并精确回写 | 写前禁读 `master-outline.md`、`foreshadowing.md` 暗线真相与角色 `[远期剧透区]`；不整库加载 `02-meso.md` |
 
 ---
 
@@ -77,7 +77,7 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 
 ### 模式 C：微观层连载写作、审校与回写（Draft, Lint & Sync）
 严格按照 [03-micro.md](./references/layers/03-micro.md) 执行：
-1. 按最小上下文加载协议仅读取当章细纲（`02-meso/volNN-beats.md` 单章条目）、`02-meso/timeline-state.md`、宏观约束切片、`03-micro/chapter-log.md` 近 2–3 条 + 上章末尾 40–80 行、`<profile_dir>/03-micro/style-guide.md` + 1–2 个范例及热文件 `ink-loom.lessons.local.md`。
+1. 按最小上下文加载协议（**近景全通、远景截断**）读取 `02-meso/volNN-beats.md` 本卷阶段概览 + 当章完整细纲 + 可选下章衔接意图、`02-meso/timeline-state.md`、公开宏观约束切片（**写前禁读 `master-outline.md`、`foreshadowing.md` 暗线与角色 `[远期剧透区]`**）、`03-micro/chapter-log.md` 近 2–3 条 + 上章末尾 40–80 行、`<profile_dir>/03-micro/style-guide.md` + 1–2 个范例及热文件 `ink-loom.lessons.local.md`（追求物理级 0 结局剧透时建议按整卷另开写作会话）。
 2. 起草正文至 `books/<book-name>/03-micro/chapters/volNN/chNNN.md`（旧工程扁平 `chapters/chNNN.md` 仍向后兼容）。
 3. 运行量化体检脚本：[style_lint.py](./scripts/style_lint.py)（搭配 [ai_cliches.json](./resources/ai_cliches.json)，自动合并本地 `ink-loom.cliches.local.json`，并自动合并加载 `01-macro/characters.md` 与当前卷 `02-meso/volNN-beats.md` 本卷限定配角人名、`02-meso/timeline-state.md` 及同卷前 3 章做错别字、标点闭合、**场景分割线 `---` 上下双空行硬检**、局部口癖、**残差过滤与 `[人物]` 邻域加权的跨章冷却雷达（纯 `[INFO]`）**、**通用对话情绪标签占比**与时空锚点初筛）。
 4. 对照 [anti-ai-checklist.md](./references/anti-ai-checklist.md)（全 10 项）按 [editorial-audit.md](./references/editorial-audit.md) 完成定性润色与《审校核对简报》。
