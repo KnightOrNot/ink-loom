@@ -19,6 +19,9 @@
    - 默认导出 `.txt`（UTF-8 / UTF-8 BOM / GB18030）；显式指定 `--format pdf` 时调用本机 Edge/Chrome/Chromium 无头渲染成书（极简封面、超链接目录、分卷独立成页、宋体 + Times New Roman），内置 4 套带样例图模板。
 5. **传统文化与典故知识库（Mode E，Research-First）**
    - `scan_knowledge.py` + `knowledge_seeds.json`（支持 `--knowledge-dir` / `--new-only` 增量差集扫描），脱离小说正文联网考据后落在工作区私有目录 `knowledge/`（`INDEX.md` + 7 大通用学科分档 `01`–`07`），低 Token 按需检索。
+6. **可选按需实验模块（不接入默认工作流）**
+   - **盲测读者模拟**（`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`）：物理剥离 frontmatter 与注释生成零剧透纯正文包及 3 画像 Prompt，检验作者诅咒、跳读热区与钩子拉动力。
+   - **多人博弈沙盒对戏**（`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`）：0 Token 自动剥离远期剧透并按角色切分私有情报包，提供单会话分格与多子代理物理隔离两档剧本试跑与正文转译。
 
 ## 推荐工作区布局
 

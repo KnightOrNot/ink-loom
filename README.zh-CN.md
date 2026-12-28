@@ -23,6 +23,9 @@
    - **可选模板 `.pdf`**：显式指定 `--format pdf` 时调用本机 Edge/Chrome/Chromium 无头渲染（极简封面、超链接目录、分卷独立成页、宋体 + Times New Roman 1.5 倍行距 / 段后 6 磅），内置 4 套带样例图模板（`classic-book` 默认 / `gufeng-scroll` / `modern-clean` / `mobile-reader`）。
 5. **传统文化与典故知识库（Mode E，Research-First 考据驱动）**
    - `scan_knowledge.py` + `knowledge_seeds.json`（支持 `--knowledge-dir` / `--new-only` 增量差集扫描），小说仅作触发线索点，脱离正文联网考据后写入工作区私有目录 `knowledge/`（`INDEX.md` + 7 大通用学科分档 `01`–`07`）。
+6. **可选按需实验模块** *（不接入默认工作流，仅点名触发）*
+   - **盲测读者模拟**（`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`）：物理剥离 YAML frontmatter 与 HTML 注释生成零剧透纯正文包及 3 画像 Prompt，检验作者诅咒、跳读热区与钩子真实拉动力。
+   - **多人博弈沙盒对戏**（`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`）：0 Token 自动剥离远期剧透并按角色切分私有情报包，支持单会话分格与多子代理物理零串味两档剧本试跑及正文转译。
 
 ---
 
@@ -48,6 +51,8 @@ ink-loom/
         │   ├── anti-ai-checklist.md
         │   ├── editorial-audit.md
         │   ├── knowledge-extraction.md
+        │   ├── blind-reader-sim.md           # 可选按需：盲测读者模拟
+        │   ├── dialogue-sandbox.md           # 可选按需：多人博弈沙盒对戏
         │   ├── styles/_template/             # 01-macro / 02-meso / 03-micro 空模板
         │   └── presets/balanced-literary/    # 内置去作者化三层通用预设
         ├── examples/README.md
@@ -65,6 +70,8 @@ ink-loom/
             ├── style_lint.py
             ├── export_book.py
             ├── scan_knowledge.py
+            ├── prepare_blind_pack.py         # 可选按需：盲测去剧透打包脚本
+            ├── prepare_sandbox.py            # 可选按需：角色隔离沙盒切片脚本
             └── verify_skill.py
 ```
 

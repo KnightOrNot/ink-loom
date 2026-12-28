@@ -447,7 +447,128 @@ def check_end_to_end() -> Tuple[bool, str]:
         if "饕餮" not in all_existing or "狻猊" not in all_new or "九婴" not in all_new:
             return False, f"scan_knowledge.py diff mismatch: new={all_new} existing={all_existing}"
 
-    return True, "All 4 scripts passed end-to-end regression tests (including 4 new lint checks & legacy compatibility)"
+        # 5. prepare_blind_pack.py (strips frontmatter & HTML comments, persona prompts, >5 ch warning)
+        bp_book = tmp / "bp_book"
+        bp_v1 = bp_book / "03-micro" / "chapters" / "vol01"
+        bp_v1.mkdir(parents=True)
+        for idx in range(1, 7):
+            (bp_v1 / f"ch00{idx}.md").write_text(
+                f"---\nchapter: {idx}\npov: SECRET_POV_{idx}\nvolume: 第一卷\n---\n\n"
+                f"# 第{idx}章 标题{idx}\n\n"
+                f"<!-- SECRET_NOTE_{idx} 伏笔F-999 -->\n\n"
+                f"这是第{idx}章的正文内容。\n",
+                encoding="utf-8",
+            )
+        bp_out = tmp / "blind_pack.md"
+        r = run_py(
+            "prepare_blind_pack.py",
+            ["--book-dir", str(bp_book), "--chapters", "1-3", "--personas", "all", "--bridge", "测试桥接", "--output", str(bp_out), "--json"],
+        )
+        if r.returncode != 0 or not bp_out.is_file():
+            return False, f"prepare_blind_pack.py failed: rc={r.returncode} stderr={r.stderr}"
+        bp_res = json.loads(r.stdout)
+        bp_txt = bp_out.read_text(encoding="utf-8")
+        if "SECRET_POV" in bp_txt or "SECRET_NOTE" in bp_txt or "F-999" in bp_txt:
+            return False, "prepare_blind_pack.py failed to strip frontmatter or HTML comments"
+        if bp_res["chapter_count"] != 3 or set(bp_res["subagent_prompts"].keys()) != {"pacing", "logic", "craft"}:
+            return False, f"prepare_blind_pack.py unexpected metadata: {bp_res}"
+        if not any("chapter 1" in w.lower() for w in bp_res.get("warnings", [])):
+            return False, f"prepare_blind_pack.py did not warn on ch1 with --bridge: {bp_res['warnings']}"
+        r_big = run_py("prepare_blind_pack.py", ["--book-dir", str(bp_book), "--chapters", "1-6", "--json"])
+        if r_big.returncode != 0 or not any(">5" in w for w in json.loads(r_big.stdout).get("warnings", [])):
+            return False, "prepare_blind_pack.py did not warn when >5 chapters selected"
+
+        # 6. prepare_sandbox.py (strips far-future spoilers + multi-actor physical isolation + beats + limited cast)
+        sb_book = tmp / "sb_book"
+        (sb_book / "01-macro").mkdir(parents=True)
+        (sb_book / "02-meso").mkdir(parents=True)
+        (sb_book / "01-macro" / "characters.md").write_text(
+            "## 一、全书核心角色\n\n"
+            "### 1. 陆云川（主角）\n"
+            "- **外在锚点**：旧皮箱\n"
+            "- **核心欲望**：查清假账\n"
+            "- **当前动态状态**：\n"
+            "  - **所在位置**：LATE_BOOK_STATE_CH100\n"
+            "- **远期隐藏真相（宏观/中观私有 · 微观起草禁读）**：ULTIMATE_SECRET_ENDGAME\n\n"
+            "### A. 秦明远（重要配角 / vol01–vol02）\n"
+            "- **外在锚点与职业滤镜**：掌柜算盘\n"
+            "- **核心执念与自洽逻辑**：秘密底牌QMY_PRIVATE\n\n"
+            "## 四、分卷关系温度与称呼演进表（远期剧透区 · 微观起草仅读当前卷列）\n"
+            "| 陆云川 × 秦明远 | 卷1互疑 | 卷2决裂FUTURE_SPOILER |\n",
+            encoding="utf-8",
+        )
+        (sb_book / "02-meso" / "vol01-beats.md").write_text(
+            "# 第一卷细纲\n\n"
+            "## 2. 本卷限定配角速写卡\n"
+            "- **沈知秋**（本卷限定配角 / 第 1–4 章）：\n"
+            "  - **锚点与职业滤镜**：旧账本\n"
+            "  - **独立小算盘**：补上亏空SZQ_PRIVATE\n\n"
+            "## 3. 逐章细纲\n\n"
+            "### 第 2 章：《茶席对质》\n"
+            "- **POV 与时空**：陆云川；雨夜茶棚\n"
+            "- **在场人物**：陆云川、秦明远、沈知秋\n"
+            "- **本章核心任务 & 冲突**：试探账册去向 `[空间动线：门外 → 跨槛 → 案前]`\n",
+            encoding="utf-8",
+        )
+        (sb_book / "02-meso" / "timeline-state.md").write_text(
+            "## 4. 角色物理状态与信息差防火墙\n\n"
+            "| 角色名 | 当前精确位置 | 伤势 / 体力 | 已掌握关键情报 | 明确尚不知道的情报（信息防火墙） | 更新章节 |\n"
+            "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+            "| 陆云川 | 茶棚 | 完好 | FW_KNOWN_LYC | FW_UNKNOWN_LYC | ch001 |\n"
+            "| 秦明远 | 茶棚 | 完好 | FW_KNOWN_QMY | FW_UNKNOWN_QMY | ch001 |\n",
+            encoding="utf-8",
+        )
+        sb_out = tmp / "sandbox_multi"
+        r = run_py(
+            "prepare_sandbox.py",
+            [
+                "--book-dir", str(sb_book),
+                "--chapter", "2",
+                "--chars", "陆云川,秦明远,沈知秋",
+                "--mode", "multi",
+                "--output-dir", str(sb_out),
+                "--json",
+            ],
+        )
+        if r.returncode != 0:
+            return False, f"prepare_sandbox.py failed: rc={r.returncode} stderr={r.stderr}"
+        sb_res = json.loads(r.stdout)
+        if sb_res["missing_characters"] or sb_res["chapter_context"].get("title") != "《茶席对质》":
+            return False, f"prepare_sandbox.py missing chars or chapter context: {sb_res['missing_characters']} / {sb_res['chapter_context']}"
+        a1 = (sb_out / "actor_01_陆云川.md").read_text(encoding="utf-8")
+        a2 = (sb_out / "actor_02_秦明远.md").read_text(encoding="utf-8")
+        a3 = (sb_out / "actor_03_沈知秋.md").read_text(encoding="utf-8")
+        if "ULTIMATE_SECRET_ENDGAME" in a1 or "FUTURE_SPOILER" in a1:
+            return False, "prepare_sandbox.py leaked far-future spoilers into actor prompt"
+        if "FW_KNOWN_LYC" not in a1 or "FW_KNOWN_QMY" in a1 or "QMY_PRIVATE" in a1 or "SZQ_PRIVATE" in a1:
+            return False, "prepare_sandbox.py failed per-actor isolation for actor_01"
+        if "QMY_PRIVATE" not in a2 or "FW_KNOWN_QMY" not in a2 or "FW_KNOWN_LYC" in a2 or "SZQ_PRIVATE" in a2:
+            return False, "prepare_sandbox.py failed per-actor isolation for actor_02"
+        if "SZQ_PRIVATE" not in a3 or "QMY_PRIVATE" in a3 or "FW_KNOWN_LYC" in a3:
+            return False, "prepare_sandbox.py failed per-actor isolation for actor_03 (volume-limited cast)"
+
+        # Verify --static-only strips dynamic state & latest firewall while keeping static persona
+        r_st = run_py(
+            "prepare_sandbox.py",
+            [
+                "--book-dir", str(sb_book),
+                "--chapter", "2",
+                "--chars", "陆云川,秦明远",
+                "--mode", "multi",
+                "--static-only",
+                "--json",
+            ],
+        )
+        if r_st.returncode != 0:
+            return False, f"prepare_sandbox.py --static-only failed: {r_st.stderr}"
+        st_res = json.loads(r_st.stdout)
+        st_a1 = st_res["actor_prompts"]["陆云川"]
+        if not st_res.get("static_only") or "LATE_BOOK_STATE_CH100" in st_a1 or "FW_KNOWN_LYC" in st_a1:
+            return False, "prepare_sandbox.py --static-only leaked dynamic state or firewall"
+        if "查清假账" not in st_a1 or "旧皮箱" not in st_a1:
+            return False, "prepare_sandbox.py --static-only dropped static persona fields"
+
+    return True, "All 6 scripts passed end-to-end regression tests (including blind-pack, sandbox isolation & legacy compatibility)"
 
 
 def main() -> int:

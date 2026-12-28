@@ -108,3 +108,14 @@ Skill 内部模板、个人风格档案（`profiles/<name>/`）与小说工程�
 - 参考空模板：[knowledge-templates/INDEX.md](./resources/knowledge-templates/INDEX.md) 与 [topic-template.md](./resources/knowledge-templates/topic-template.md)
 - **四大扩张方式**：① 新语料增量差集（`--knowledge-dir "knowledge" --new-only`）；② 已有词条谱系拓展（1 句/成员精简概括）；③ 分批升级 `[已联网考据]`；④ 写作临时考据回写反哺。
 - **Research-First 红线**：小说仅作触发线索点，严禁依据小说改编建库；必须脱离正文联网检索与典籍考据后再落盘至工作区私有目录 `knowledge/`。
+
+---
+
+## 可选实验工具（按需调用，不接入默认工作流）
+
+以下模块仅在用户显式点名要求时触发，**不自动接入**模式 A–E 的常规流水线，也不替代 `style_lint.py` 与 `editorial-audit.md` 硬门禁：
+
+| 模块 | 文档路径 | 配套脚本（0 Token 隔离打包） | 触发语示例 | 定位说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| **盲测读者模拟** | [blind-reader-sim.md](./references/blind-reader-sim.md) | [prepare_blind_pack.py](./scripts/prepare_blind_pack.py) | 「用盲测读者模拟测一下第 1–3 章」 | 物理剥离 YAML frontmatter 与注释，输出无剧透阅读包及 3 类画像 Prompt |
+| **多人博弈沙盒对戏** | [dialogue-sandbox.md](./references/dialogue-sandbox.md) | [prepare_sandbox.py](./scripts/prepare_sandbox.py) | 「用沙盒对戏先跑一下这场茶席暗战」 | 自动剥离远期剧透并按角色切分私有情报包（支持单会话与多子代理物理隔离两档） |

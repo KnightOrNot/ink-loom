@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.8 (2026-12-28) — 新增两项按需调用实验模块（规范 + 零依赖 Python 隔离脚手架脚本）
+- **盲测读者模拟（`references/blind-reader-sim.md` + `scripts/prepare_blind_pack.py`）**：独立按需调用，**不接入默认工作流**。新增零依赖 Python 脚本物理剥离 YAML frontmatter 与 HTML 作者注释，输出独立纯正文阅读包与「连载追更党 / 逻辑考据党 / 人物与质感党」3 类即用只读子代理 Prompt（支持 `--chapters`、`--files`、`--personas`、`--bridge`、`--output`、`--json` 及超 5 章/开篇带桥接告警）。
+- **多人博弈沙盒对戏（`references/dialogue-sandbox.md` + `scripts/prepare_sandbox.py`）**：独立按需调用，**不接入默认工作流**。新增零依赖 Python 脚本 0 Token 解析 `01-macro/characters.md`、`02-meso/volNN-beats.md`（含本卷限定配角）与 `02-meso/timeline-state.md`（兼容旧版扁平目录），自动剥离远期剧透字段，支持 `--mode single`（单会话分格沙盒）、`--mode multi`（生成 `director_brief.md` 及物理隔离的 `actor_NN_*.md`，严禁互通他人底牌与防火墙）及 `--static-only`（回测早期章节时跳过会被后期覆盖的动态状态与最新防火墙）。
+- **回归测试与文档同步**：`verify_skill.py` 新增两支脚本端到端回归测试（验证 frontmatter/HTML 注释剥离、远期真相剥离及多角色物理零串味）；仅在 `SKILL.md` 文末挂接可选索引区并同步中英文 `README`（未改动 `01-macro.md` / `02-meso.md` / `03-micro.md` / `editorial-audit.md` / `anti-ai-checklist.md`）。
+
 ## v0.6.7 (2026-12-28) — 单向信息降维防火墙（近景全通，远景截断）
 - **单向信息降维机制（`01-macro.md`、`02-meso.md`、`03-micro.md`）**：确立 `Macro（全书）→ Meso（本卷降维蓝图）→ Micro（执笔本卷）` 信息闸口——中观层负责把**本卷内跨章巧思完整写透**，同时把**跨卷/终局大伏笔截断转译为纯明线落点**；微观层扩大为本卷近景全通（阶段节点概览 + 当章完整细纲 + 可选下章 1–2 句衔接意图），但**写前严禁直读 `01-macro/master-outline.md`、`01-macro/foreshadowing.md` 暗线真相与角色 `[远期剧透区]`**（定稿回写阶段再更新伏笔状态）。
 - **模板表里分区（`foreshadowing.md`、`characters.md`、`vol01-beats.md`）**：`foreshadowing.md` 拆分「明线表现」与「暗线真相（宏观/中观私有）」独立列；`characters.md` 新增远期隐藏真相隔离字段并将分卷关系演进表标为 `[远期剧透区 · 微观起草仅读当前卷列]`；`vol01-beats.md` 明确信息降维边界。
